@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/consulting", "destination": "/index.html" }
+  ]
+}
