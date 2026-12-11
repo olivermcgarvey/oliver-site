@@ -1393,23 +1393,46 @@ function ConsultingPage() {
         }
         .grant-page *, .grant-page *::before, .grant-page *::after { box-sizing: border-box; }
         .grant-page a { color: inherit; }
-        .grant-page .grant-masthead, .grant-page main, .grant-page footer {
+        .grant-page main, .grant-page footer {
           width: min(calc(100% - 48px), 1060px);
           margin-inline: auto;
         }
         .grant-page .grant-masthead {
           display: flex;
           justify-content: space-between;
-          align-items: baseline;
+          align-items: flex-start;
           gap: 16px;
-          padding: 28px 0;
-          border-bottom: 1px solid #dbdbdb;
-          font-size: 11px;
-          letter-spacing: .15em;
+          padding: 42px 44px 0 52px;
+          line-height: 1.15;
           text-transform: uppercase;
         }
         .grant-page .grant-masthead a { text-decoration: none; }
-        .grant-page .grant-masthead a:hover { text-decoration: underline; }
+        .grant-page .grant-name { font-size: 14px; letter-spacing: .16em; opacity: .88; }
+        .grant-page .grant-role {
+          margin-top: 5px;
+          font-size: 12px;
+          letter-spacing: .13em;
+          opacity: .55;
+        }
+        .grant-page .grant-portfolio-link {
+          font-size: 15.5px;
+          letter-spacing: .13em;
+          opacity: .76;
+          filter: blur(0px);
+          transition: opacity 320ms ease, filter 420ms ease;
+        }
+        @media (hover: hover) {
+          .grant-page .grant-portfolio-link:hover { opacity: .96; filter: blur(2px); }
+        }
+        @media (max-width: 900px) {
+          .grant-page .grant-masthead { padding: 46px 20px 0; }
+          .grant-page .grant-name, .grant-page .grant-portfolio-link {
+            font-size: 13.25px;
+            font-weight: 500;
+            letter-spacing: .17em;
+          }
+          .grant-page .grant-role { margin-top: 8px; font-size: 11.25px; letter-spacing: .135em; }
+        }
         .grant-page h1, .grant-page h2, .grant-page h3, .grant-page p { margin: 0; }
         .grant-page .grant-intro {
           display: grid;
@@ -1462,12 +1485,20 @@ function ConsultingPage() {
         }
         .grant-page .grant-about { max-width: 61ch; }
         .grant-page .grant-about p + p { margin-top: 15px; }
+        .grant-page .grant-about .grant-contact { margin-top: 24px; }
         .grant-page .grant-contact a {
-          display: inline-block;
-          text-decoration-thickness: 1px;
-          text-underline-offset: .25em;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 52px;
+          padding: 12px 26px;
+          background: #141414;
+          color: #fff;
+          text-decoration: none;
           font-weight: 550;
         }
+        .grant-page .grant-contact a:hover { background: #333; }
+        .grant-page .grant-contact a:focus-visible { outline: 2px solid #141414; outline-offset: 4px; }
         .grant-page footer {
           border-top: 1px solid #dbdbdb;
           margin-top: 56px;
@@ -1484,8 +1515,11 @@ function ConsultingPage() {
         }
       `}</style>
       <div className="grant-masthead">
-        <span>Oliver McGarvey</span>
-        <a href="/">Portfolio</a>
+        <div>
+          <a className="grant-name" href="/">Oliver McGarvey</a>
+          <div className="grant-role">Writer - Director - Consultant</div>
+        </div>
+        <a className="grant-portfolio-link" href="/">Portfolio</a>
       </div>
       <main>
         <div className="grant-intro">
@@ -1500,9 +1534,10 @@ function ConsultingPage() {
               appeared on Netflix and NOWNESS, with coverage in The Guardian, The Times, and Vogue UK.
             </p>
             <p>
-              A film can be quite clear in your head and still be hard to explain on paper. I can help you
-              figure out what to put in the application, what to leave out, and how to give a jury a sense
-              of the work you want to make.
+              A film can be quite clear in your head and still be hard to explain on paper. Having sat on
+              juries, I can read your application with a juror’s questions in mind. Together we can look at
+              what makes the work distinct, where the idea could go further, and what would make a stronger
+              case for funding. Working through those questions can make the film better, too.
             </p>
           </div>
         </div>
