@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 
 type OverlayItem = {
@@ -9,7 +9,8 @@ type OverlayItem = {
 
 type EpisodeItem = {
   label: string;
-  video: string;
+  video?: string;
+  vimeo?: { id: string; hash: string };
   image: string;
   imageVertical?: string;
   sourceProject?: Project;
@@ -295,8 +296,6 @@ episodes: [
   image: bunny("/commercial/adidas/poster-ep1.webp"),
   imageLandscape: bunny("/commercial/adidas/poster-ep1.webp"),
   imageVertical: bunny("/commercial/adidas/poster-vertical-ep1.webp"),
-  video: bunny("/commercial/adidas/trailer-ep-1.mp4"),
-  mobileVimeoId: "1185056415",
   leftMeta: "Director / Editor",
   rightMetaText: "PUBLISHED",
   rightMetaLogo: instagramLabel,
@@ -305,7 +304,7 @@ episodes: [
       label: "EP 01",
       image: bunny("/commercial/adidas/poster-ep1.webp"),
       imageVertical: bunny("/commercial/adidas/poster-vertical-ep1.webp"),
-      video: bunny("/commercial/adidas/trailer-ep-1.mp4"),
+      vimeo: { id: "1229112913", hash: "ee63deacf9" },
     },
     {
       label: "EP 02",
@@ -669,7 +668,8 @@ function getFilmCredits(project: Project, episodeIndex: number) {
 }
 
 function getEpisodeVideo(project: Project, episodeIndex = 0) {
-  return getEpisode(project, episodeIndex)?.video || project.video;
+  const episode = getEpisode(project, episodeIndex);
+  return episode?.vimeo ? undefined : episode?.video || project.video;
 }
 
 function getLandscapeImage(project: Project, episodeIndex = 0) {
@@ -767,7 +767,7 @@ function getMobileCardAspect(project: Project, section: "narrative" | "commercia
   return "16 / 9";
 }
 
-function getMobileVimeoSrc(id: string) {
+function getMobileVimeoSrc(id: string, hash?: string) {
   const params = new URLSearchParams({
     autoplay: "1",
     loop: "1",
@@ -785,6 +785,7 @@ function getMobileVimeoSrc(id: string) {
     quality_selector: "0",
   });
 
+  if (hash) params.set("h", hash);
   return `https://player.vimeo.com/video/${id}?${params.toString()}`;
 }
 function isSoftProofMeta(text?: string) {
@@ -1082,6 +1083,79 @@ function MobileCardMeta({
   );
 }
 
+function DesktopVimeoPlayer({
+  vimeo,
+  title,
+  scrollRoot,
+  onEnded,
+}: {
+  vimeo: NonNullable<EpisodeItem["vimeo"]>;
+  title: string;
+  scrollRoot?: { current: HTMLDivElement | null };
+  onEnded: () => void;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const callbacks = useRef({ onEnded });
+  useEffect(() => {
+    callbacks.current.onEnded = onEnded;
+  }, [onEnded]);
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    const origin = "https://player.vimeo.com";
+    let fullyOutside = false;
+    const send = (method: string, value?: string) => {
+      iframe.contentWindow?.postMessage({ method, value }, origin);
+    };
+    const subscribe = () => {
+      send("addEventListener", "ended");
+      send("addEventListener", "play");
+      if (fullyOutside) send("pause");
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== origin || event.source !== iframe.contentWindow) return;
+      let message = event.data;
+      if (typeof message === "string") {
+        try {
+          message = JSON.parse(message);
+        } catch {
+          return;
+        }
+      }
+      if (message?.event === "ready") subscribe();
+      if (message?.event === "play" && fullyOutside) send("pause");
+      if (message?.event === "ended" && !fullyOutside) callbacks.current.onEnded();
+    };
+    iframe.addEventListener("load", subscribe);
+    window.addEventListener("message", onMessage);
+    send("ping");
+    const root = scrollRoot?.current;
+    const observer = root ? new IntersectionObserver(([entry]) => {
+      fullyOutside = !entry.isIntersecting;
+      if (fullyOutside) send("pause");
+    }, { root }) : null;
+    observer?.observe(iframe);
+
+    return () => {
+      observer?.disconnect();
+      iframe.removeEventListener("load", subscribe);
+      window.removeEventListener("message", onMessage);
+    };
+  }, [vimeo, scrollRoot]);
+
+  return (
+    <iframe
+      ref={iframeRef}
+      src={getMobileVimeoSrc(vimeo.id, vimeo.hash)}
+      title={title}
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+      allowFullScreen
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+    />
+  );
+}
+
 function MobileVimeoOverlay({
   project,
   episodeIndex = 0,
@@ -1094,14 +1168,11 @@ function MobileVimeoOverlay({
   preferVimeo?: boolean;
 }) {
   const directVideo = getEpisodeVideo(project, episodeIndex);
-  const hasVimeo =
-    !!project.mobileVimeoId && (preferVimeo || !directVideo);
+  const episodeVimeo = getEpisode(project, episodeIndex)?.vimeo;
+  const vimeoId = episodeVimeo?.id ?? project.mobileVimeoId;
+  const hasVimeo = !!vimeoId && (preferVimeo || !directVideo);
   const hasDirectVideo = !!directVideo && !hasVimeo;
-
-  const vimeoSrc = useMemo(
-    () => (project.mobileVimeoId ? getMobileVimeoSrc(project.mobileVimeoId) : ""),
-    [project.mobileVimeoId],
-  );
+  const vimeoSrc = vimeoId ? getMobileVimeoSrc(vimeoId, episodeVimeo?.hash) : "";
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -1155,7 +1226,7 @@ function MobileVimeoOverlay({
       >
         {hasVimeo ? (
           <iframe
-            key={project.mobileVimeoId}
+            key={vimeoSrc}
             src={vimeoSrc}
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             allowFullScreen
@@ -1442,7 +1513,8 @@ const current = fullscreenProjectOverride || projects[safeDisplayIndex];
 const currentEpisodeIndex = getActiveEpisodeIndex(current, safeDisplayIndex);
 const currentVideo = getEpisodeVideo(current, currentEpisodeIndex);
 const currentCredits = getFilmCredits(current, currentEpisodeIndex);
-const hasVideo = !!currentVideo;
+const currentVimeo = getEpisode(current, currentEpisodeIndex)?.vimeo;
+const hasVideo = !!currentVideo || !!currentVimeo;
   const fullscreenObjectFit = "contain";
   const showFullscreenImageMeta = isFullscreen && !hasVideo;
   const showFullscreenVideoMeta = isFullscreen && hasVideo && showControls;
@@ -1786,6 +1858,11 @@ useEffect(() => {
 if (isEditable || target?.closest("button, a[href]")) return;
 if (e.code !== "Space") return;
 
+if (isFullscreen && currentVimeo) return;
+if (!isFullscreen && desktopActiveProjectIndex !== null) {
+  const activeProject = projects[desktopActiveProjectIndex];
+  if (activeProject && getEpisode(activeProject, getActiveEpisodeIndex(activeProject, desktopActiveProjectIndex))?.vimeo) return;
+}
 if (!hasVideo && desktopActiveProjectIndex === null) return;
 
 e.preventDefault();
@@ -1811,7 +1888,7 @@ flashCenterCue(nextPlaying ? "pause" : "play", 800);
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMobile, hasVideo, isActive, isPlaying, isFullscreen, desktopActiveProjectIndex]);
+  }, [isMobile, hasVideo, isActive, isPlaying, isFullscreen, desktopActiveProjectIndex, currentVimeo, projects, episodeByProjectId]);
 
   useEffect(() => {
     return () => {
@@ -2898,6 +2975,7 @@ onClick={openReel}
     const hovered = desktopHoveredProjectIndex === index;
     const playing = active && desktopGalleryPlaying;
     const video = getEpisodeVideo(project, episodeIndex);
+    const vimeo = getEpisode(project, episodeIndex)?.vimeo;
     const credits = getFilmCredits(project, episodeIndex);
     const poster = getLandscapeImage(project, episodeIndex);
 
@@ -2960,6 +3038,15 @@ onClick={openReel}
             overflow: "hidden",
           }}
         >
+          {active && vimeo ? (
+            <DesktopVimeoPlayer
+              key={vimeo.id}
+              vimeo={vimeo}
+              title={`${project.title} · ${project.episodes?.[episodeIndex]?.label ?? ""}`}
+              scrollRoot={desktopScrollRef}
+              onEnded={() => { playNextEpisode(project, index); }}
+            />
+          ) : (
           <button
             type="button"
             className="commercial-play"
@@ -3013,6 +3100,7 @@ onClick={openReel}
               {playing ? <PauseIcon size={17} /> : <PlayIcon size={17} />}
             </span>
           </button>
+          )}
 
           {project.flashWarning && !playing ? <WarningBadge /> : null}
           {project.episodes?.length ? (
@@ -3751,6 +3839,7 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
                   : getLandscapeImage(project, episodeIndex);
                 const cardHasPlayback =
                   !!getEpisodeVideo(project, episodeIndex) ||
+                  !!getEpisode(project, episodeIndex)?.vimeo ||
                   !!project.mobileVimeoId;
 
                 const title = options?.title || project.title;
@@ -4745,7 +4834,14 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
                   />
                 )}
 
-                {hasVideo ? (
+                {currentVimeo ? (
+                  <DesktopVimeoPlayer
+                    key={currentVimeo.id}
+                    vimeo={currentVimeo}
+                    title={current.title}
+                    onEnded={() => { playNextEpisode(current, safeDisplayIndex); }}
+                  />
+                ) : currentVideo ? (
 <video
   key={`${current.id || current.title}-${displayIndex}-${currentEpisodeIndex}`}
   ref={videoRef}
@@ -4795,11 +4891,11 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
 />
                 ) : null}
 
-                {hasVideo && !isActive ? (
+                {currentVideo && !isActive ? (
                   <CenterCue type="play" visible={true} opacity={showControls ? 0.72 : 0.22} />
                 ) : null}
 
-                {hasVideo && isActive ? (
+                {currentVideo && isActive ? (
                   <CenterCue
                     type={isPlaying ? "pause" : "play"}
                     visible={showControls}
@@ -4914,7 +5010,7 @@ onClick={(e) => {
                     pointerEvents: showControls ? "auto" : "none",
                   }}
                 >
-                  {hasVideo ? (
+                  {currentVideo ? (
                     <>
                       <ControlButton
                         onClick={(e) => {
@@ -4939,7 +5035,7 @@ onClick={(e) => {
                   ) : null}
                 </div>
 
-{hasVideo ? (
+{currentVideo ? (
   <div
     style={{
       position: "absolute",
@@ -5083,9 +5179,9 @@ onClick={(e) => {
       zIndex: 132,
       display: "flex",
       gap: 16,
-      opacity: hasVideo ? (showControls ? 0.8 : 0) : 0.8,
+      opacity: !currentVimeo && hasVideo ? (showControls ? 0.8 : 0) : 0.8,
       transition: "opacity 420ms ease",
-      pointerEvents: hasVideo ? (showControls ? "auto" : "none") : "auto",
+      pointerEvents: !currentVimeo && hasVideo ? (showControls ? "auto" : "none") : "auto",
     }}
   >
     {current.episodes.map((episode, episodeIndex) => (
