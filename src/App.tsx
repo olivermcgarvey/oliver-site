@@ -1510,6 +1510,23 @@ function ConsultingPage() {
         }
         .grant-page .grant-contact a:hover { background: #333; }
         .grant-page .grant-contact a:focus-visible { outline: 2px solid #141414; outline-offset: 4px; }
+        .grant-page .grant-facts {
+          margin-top: clamp(52px, 8vw, 88px);
+          padding-top: 20px;
+          border-top: 1px solid #dbdbdb;
+        }
+        .grant-page .grant-facts dl {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px 36px;
+          margin: 0;
+        }
+        .grant-page .grant-facts dt { font-weight: 550; }
+        .grant-page .grant-facts dd { margin: 3px 0 0; color: #444; font-size: 14px; }
+        .grant-page .grant-facts a { text-underline-offset: .2em; }
+        @media (max-width: 700px) {
+          .grant-page .grant-facts dl { grid-template-columns: 1fr; }
+        }
         .grant-page footer {
           border-top: 1px solid #dbdbdb;
           margin-top: 56px;
@@ -1594,6 +1611,32 @@ function ConsultingPage() {
           <figure className="grant-portrait">
             <img src="/assets/headshot.webp" alt="Full-length portrait of Oliver McGarvey" width={1664} height={2744} loading="lazy" />
           </figure>
+        </section>
+        <section className="grant-facts" aria-labelledby="grant-facts-heading">
+          <h2 id="grant-facts-heading">Arts funding at a glance</h2>
+          <dl>
+            <div>
+              <dt>$308.6 million in Canada Council grants</dt>
+              <dd>
+                Awarded in 2025–26, including $78.6 million through Explore and Create.
+                {" "}<a href="https://canadacouncil.ca/research/stats-and-stories">Canada Council funding figures</a>
+              </dd>
+            </div>
+            <div>
+              <dt>$3.5 million more for Alberta arts</dt>
+              <dd>
+                Alberta’s 2026 budget raised the Alberta Foundation for the Arts allocation to $38.1 million for 2026–27.
+                {" "}<a href="https://www.affta.ab.ca/news/budget-2026">Alberta funding announcement</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Artistic Creation applications are open year-round</dt>
+              <dd>
+                Apply before the proposed start date of your project or activity.
+                {" "}<a href="https://canadacouncil.ca/funding/grants/deadlines">Canada Council deadlines</a>
+              </dd>
+            </div>
+          </dl>
         </section>
       </main>
       <footer>Independent consulting service. No affiliation with or endorsement from the Canada Council for the Arts.</footer>
