@@ -1094,6 +1094,7 @@ function DesktopVimeoPlayer({
   scrollRoot?: { current: HTMLDivElement | null };
   onEnded: () => void;
 }) {
+  const [playing, setPlaying] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const callbacks = useRef({ onEnded });
   useEffect(() => {
@@ -1111,6 +1112,7 @@ function DesktopVimeoPlayer({
     const subscribe = () => {
       send("addEventListener", "ended");
       send("addEventListener", "play");
+      send("addEventListener", "pause");
       if (fullyOutside) send("pause");
     };
     const onMessage = (event: MessageEvent) => {
@@ -1124,7 +1126,11 @@ function DesktopVimeoPlayer({
         }
       }
       if (message?.event === "ready") subscribe();
-      if (message?.event === "play" && fullyOutside) send("pause");
+      if (message?.event === "play") {
+        if (fullyOutside) send("pause");
+        else setPlaying(true);
+      }
+      if (message?.event === "pause" || message?.event === "ended") setPlaying(false);
       if (message?.event === "ended" && !fullyOutside) callbacks.current.onEnded();
     };
     iframe.addEventListener("load", subscribe);
@@ -1133,7 +1139,10 @@ function DesktopVimeoPlayer({
     const root = scrollRoot?.current;
     const observer = root ? new IntersectionObserver(([entry]) => {
       fullyOutside = !entry.isIntersecting;
-      if (fullyOutside) send("pause");
+      if (fullyOutside) {
+        send("pause");
+        setPlaying(false);
+      }
     }, { root }) : null;
     observer?.observe(iframe);
 
@@ -1144,15 +1153,39 @@ function DesktopVimeoPlayer({
     };
   }, [vimeo, scrollRoot]);
 
+  const src = new URL(getMobileVimeoSrc(vimeo.id, vimeo.hash));
+  src.searchParams.set("controls", "0");
+  src.searchParams.set("vimeo_logo", "0");
+  src.searchParams.set("badge", "0");
+  src.searchParams.set("loop", "0");
+
   return (
-    <iframe
-      ref={iframeRef}
-      src={getMobileVimeoSrc(vimeo.id, vimeo.hash)}
-      title={title}
-      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-      allowFullScreen
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-    />
+    <div className="desktop-vimeo" style={{ position: "absolute", inset: 0 }}>
+      <iframe
+        ref={iframeRef}
+        src={src.toString()}
+        title={title}
+        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+        allowFullScreen
+        tabIndex={-1}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+      />
+      <button
+        type="button"
+        className="desktop-vimeo-toggle"
+        data-playing={playing}
+        aria-label={playing ? "Pause video" : "Play video"}
+        onClick={(event) => {
+          event.stopPropagation();
+          iframeRef.current?.contentWindow?.postMessage(
+            { method: playing ? "pause" : "play" },
+            "https://player.vimeo.com",
+          );
+        }}
+      >
+        {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+      </button>
+    </div>
   );
 }
 
@@ -3137,6 +3170,7 @@ onClick={openReel}
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "flex-start",
           gap: 12, marginTop: 8, color: "#101010",
+          visibility: active && vimeo ? "hidden" : "visible",
         }}>
           <div>
             <button
@@ -3240,6 +3274,30 @@ onClick={openReel}
     padding: 0;
     cursor: pointer;
     font: inherit;
+  }
+
+  .desktop-vimeo-toggle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    color: white;
+    background: rgba(0,0,0,0.42);
+    cursor: pointer;
+    transition: opacity 220ms ease;
+  }
+
+  .desktop-vimeo-toggle[data-playing="true"]:not(:focus-visible) {
+    opacity: 0;
+  }
+
+  .desktop-vimeo:hover .desktop-vimeo-toggle[data-playing="true"] {
+    opacity: 0.9;
   }
 
   .commercial-media .episode-control-capsule {
@@ -5064,7 +5122,7 @@ onClick={(e) => {
   </div>
 ) : null}
 
-{showFullscreenImageMeta || showFullscreenVideoMeta ? (
+{!currentVimeo && (showFullscreenImageMeta || showFullscreenVideoMeta) ? (
   <div
     style={{
       position: "absolute",
