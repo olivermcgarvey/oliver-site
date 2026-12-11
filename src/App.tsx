@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 
 type OverlayItem = {
@@ -13,7 +13,6 @@ type EpisodeItem = {
   image: string;
   imageVertical?: string;
   sourceProject?: Project;
-  preferVimeo?: boolean;
 };
 
 type Project = {
@@ -365,11 +364,7 @@ function commercialCampaign(
       video: sourceProject.video!,
       image: sourceProject.imageLandscape || sourceProject.image,
       imageVertical: sourceProject.imageVertical,
-    }]).map((episode, index) => ({
-      ...episode,
-      sourceProject,
-      preferVimeo: index === 0 && sourceProject.aspect === "vertical",
-    })),
+    }]).map((episode) => ({ ...episode, sourceProject })),
   ).map((episode, index) => ({
     ...episode,
     label: labels?.[index] ?? `EP ${String(index + 1).padStart(2, "0")}`,
@@ -379,20 +374,18 @@ function commercialCampaign(
 }
 
 const commercialProjects: Project[] = [
-  commercialCampaign("mykita", "MYKITA", [
+  commercialCampaign("mykita-tumi-kat", "MYKITA · TUMI / KAT", [
     commercialFilm("MYKITA · TUMI"),
     commercialFilm("MYKITA · KAT"),
-    commercialFilm("MYKITA"),
-  ], ["Tumi", "Kat", "MYKITA"]),
+  ], ["Tumi", "Kat"]),
+  { ...commercialFilm("MYKITA"), id: "mykita-hero" },
   commercialCampaign("miu-miu", "MIU MIU", [
     commercialFilm("miu-miu-1"),
     commercialFilm("miu-miu-2"),
   ]),
   commercialFilm("Krista Papista"),
-  commercialCampaign("adidas", "Adidas", [
-    commercialFilm("adidas-1"),
-    commercialFilm("adidas-2"),
-  ]),
+  { ...commercialFilm("adidas-1"), title: "Adidas · 01" },
+  { ...commercialFilm("adidas-2"), title: "Adidas · 02" },
   commercialFilm("MYKITA · LEICA"),
   commercialFilm("HOMESHAKE"),
 ];
@@ -710,12 +703,10 @@ function EpisodeButtons({
   project,
   activeEpisodeIndex,
   onSelect,
-  inFlow = false,
 }: {
   project: Project;
   activeEpisodeIndex: number;
   onSelect: (episodeIndex: number) => void;
-  inFlow?: boolean;
 }) {
   if (!project.episodes?.length) return null;
 
@@ -723,15 +714,15 @@ function EpisodeButtons({
     <div
       className="episode-control-capsule"
       style={{
-        position: inFlow ? "static" : "absolute",
+        position: "absolute",
         top: 14,
         left: 14,
         zIndex: 8,
         display: "flex",
         gap: 6,
         flexWrap: "wrap",
-        maxWidth: inFlow ? "100%" : "calc(100% - 44px)",
-        padding: inFlow ? "0 0 8px" : "7px 8px 6px 8px",
+        maxWidth: "calc(100% - 44px)",
+        padding: "7px 8px 6px 8px",
         background: "rgba(0,0,0,0.48)",
         backdropFilter: "blur(7px)",
         pointerEvents: "auto",
@@ -751,7 +742,7 @@ function EpisodeButtons({
             border: "none",
             background: "transparent",
             color: "white",
-            padding: inFlow ? "7px 5px" : "0 3px",
+            padding: "0 3px",
             margin: 0,
             cursor: "pointer",
             fontSize: 10,
@@ -1095,20 +1086,22 @@ function MobileVimeoOverlay({
   project,
   episodeIndex = 0,
   onClose,
-  onSelectEpisode,
+  preferVimeo = false,
 }: {
   project: Project;
   episodeIndex?: number;
   onClose: () => void;
-  onSelectEpisode?: (episodeIndex: number) => void;
+  preferVimeo?: boolean;
 }) {
   const directVideo = getEpisodeVideo(project, episodeIndex);
-  const episode = getEpisode(project, episodeIndex);
-  const credits = getFilmCredits(project, episodeIndex);
-  const vimeoId = credits.mobileVimeoId;
-  const hasVimeo = !!vimeoId && (episode?.preferVimeo || !directVideo);
+  const hasVimeo =
+    !!project.mobileVimeoId && (preferVimeo || !directVideo);
   const hasDirectVideo = !!directVideo && !hasVimeo;
-  const vimeoSrc = vimeoId ? getMobileVimeoSrc(vimeoId) : "";
+
+  const vimeoSrc = useMemo(
+    () => (project.mobileVimeoId ? getMobileVimeoSrc(project.mobileVimeoId) : ""),
+    [project.mobileVimeoId],
+  );
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -1124,8 +1117,6 @@ function MobileVimeoOverlay({
         position: "fixed",
         inset: 0,
         zIndex: 420,
-        display: "flex",
-        flexDirection: "column",
         background: "black",
       }}
     >
@@ -1157,15 +1148,14 @@ function MobileVimeoOverlay({
 
       <div
         style={{
-          position: "relative",
-          minHeight: 0,
-          flex: "1 1 0",
+          position: "absolute",
+          inset: 0,
           background: "black",
         }}
       >
         {hasVimeo ? (
           <iframe
-            key={`${vimeoId}-${episodeIndex}`}
+            key={project.mobileVimeoId}
             src={vimeoSrc}
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             allowFullScreen
@@ -1209,29 +1199,34 @@ function MobileVimeoOverlay({
           />
         )}
       </div>
-      {onSelectEpisode ? (
-        <div style={{
-          padding: "10px 16px max(10px, env(safe-area-inset-bottom))",
-          maxHeight: "34%",
-          overflowY: "auto",
-          color: "white",
-        }}>
-          {project.episodes?.length ? (
-            <EpisodeButtons
-              project={project}
-              activeEpisodeIndex={episodeIndex}
-              onSelect={onSelectEpisode}
-              inFlow
-            />
-          ) : null}
-          <div style={{ fontSize: 11, marginBottom: 4 }}>
-            {credits.title} · {credits.leftMeta || credits.role} · {credits.year}
-          </div>
-          <CommercialFilmCredits project={credits} />
-        </div>
-      ) : null}
     </div>
   );
+}
+
+function CommercialPublicationLogo({ project }: { project: Project }) {
+  const logo = project.rightMetaLogo;
+  if (logo !== nownessLogo && logo !== idLogo && logo !== highsnobietyLogo) return null;
+
+  const label = logo === nownessLogo ? "NOWNESS" : logo === idLogo ? "i-D" : "Highsnobiety";
+  const image = (
+    <img
+      src={logo}
+      alt={label}
+      style={{
+        display: "block",
+        height: logo === highsnobietyLogo ? 14 : 12,
+        width: "auto",
+        filter: "brightness(0)",
+        opacity: 0.76,
+      }}
+    />
+  );
+
+  return project.rightMetaLink ? (
+    <a href={project.rightMetaLink} target="_blank" rel="noreferrer" style={{ display: "block" }}>
+      {image}
+    </a>
+  ) : image;
 }
 
 function CommercialFilmCredits({ project }: { project: Project }) {
@@ -1248,20 +1243,7 @@ function CommercialFilmCredits({ project }: { project: Project }) {
       {project.leftMetaExtra && <LinkedMeta text={project.leftMetaExtra} link={project.leftMetaExtraLink} />}
       {project.leftMetaThird && <span>{project.leftMetaThird}</span>}
       {project.rightMetaExtra && <span>{project.rightMetaExtra}</span>}
-      {project.rightMetaLink && (
-        <a
-          className="text-hover"
-          href={project.rightMetaLink}
-          target="_blank"
-          rel="noreferrer"
-          style={{ color: "inherit" }}
-        >
-          {project.rightMetaLogo === nownessLogo ? "NOWNESS"
-            : project.rightMetaLogo === idLogo ? "i-D"
-              : project.rightMetaLogo === highsnobietyLogo ? "Highsnobiety"
-                : project.rightMetaText || "Publication"}
-        </a>
-      )}
+
     </div>
   );
 }
@@ -1314,7 +1296,9 @@ const reelReturnRef = useRef<{
 const [navHover, setNavHover] = useState<"narrative" | "commercial" | "about" | "reel" | null>(null);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
 
-  const projects = section === "narrative" ? narrativeProjects : commercialProjects;
+  const projects = section === "narrative"
+    ? narrativeProjects
+    : isMobile ? commercialFilms : commercialProjects;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [displayIndex, setDisplayIndex] = useState(0);
@@ -1652,6 +1636,39 @@ const nextRole = hasEntered
       }
     }
   }, [isActive, isPlaying, isMuted, hasVideo, isFullscreen, displayIndex, isMobile, videoReady, currentVideo]);
+  useEffect(() => {
+    if (
+      isMobile ||
+      !hasEntered ||
+      isFullscreen ||
+      !desktopGalleryPlaying ||
+      desktopActiveProjectIndex === null
+    ) return;
+
+    const container = desktopScrollRef.current;
+    const video = desktopGalleryVideoRefs.current[desktopActiveProjectIndex];
+    if (!container || !video) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      video.pause();
+      setDesktopGalleryPlaying(false);
+    }, { root: container });
+    observer.observe(video);
+
+    return () => {
+      observer.takeRecords();
+      observer.disconnect();
+    };
+  }, [
+    isMobile,
+    hasEntered,
+    isFullscreen,
+    desktopGalleryPlaying,
+    desktopActiveProjectIndex,
+    episodeByProjectId,
+  ]);
+
 useEffect(() => {
   if (progressAnimationRef.current) {
     window.cancelAnimationFrame(progressAnimationRef.current);
@@ -2877,25 +2894,29 @@ onClick={openReel}
 
   const renderCommercialCard = (project: Project, index: number) => {
     const episodeIndex = getActiveEpisodeIndex(project, index);
-    const active = !isMobile && desktopActiveProjectIndex === index;
-    const hovered = !isMobile && desktopHoveredProjectIndex === index;
+    const active = desktopActiveProjectIndex === index;
+    const hovered = desktopHoveredProjectIndex === index;
     const playing = active && desktopGalleryPlaying;
     const video = getEpisodeVideo(project, episodeIndex);
     const credits = getFilmCredits(project, episodeIndex);
     const poster = getLandscapeImage(project, episodeIndex);
 
+    const startEpisode = (nextIndex: number) => {
+      if (nextIndex !== episodeIndex) {
+        setProjectEpisode(project, index, nextIndex);
+      }
+      if (desktopActiveProjectIndex !== null && desktopActiveProjectIndex !== index) {
+        desktopGalleryVideoRefs.current[desktopActiveProjectIndex]?.pause();
+      }
+      setDesktopActiveProjectIndex(index);
+      setDesktopGalleryPlaying(true);
+    };
+
     const play = () => {
-      if (isMobile) {
-        setMobileActiveProject(project);
-        setMobileActiveEpisodeIndex(episodeIndex);
-      } else if (active) {
+      if (active) {
         setDesktopGalleryPlaying((wasPlaying) => !wasPlaying);
       } else {
-        if (desktopActiveProjectIndex !== null) {
-          desktopGalleryVideoRefs.current[desktopActiveProjectIndex]?.pause();
-        }
-        setDesktopActiveProjectIndex(index);
-        setDesktopGalleryPlaying(true);
+        startEpisode(episodeIndex);
       }
     };
 
@@ -2923,7 +2944,7 @@ onClick={openReel}
     return (
       <article
         key={project.id || project.title}
-        ref={isMobile ? undefined : (node) => {
+        ref={(node) => {
           desktopCardRefs.current[index] = node;
         }}
         style={{ minWidth: 0 }}
@@ -2994,26 +3015,21 @@ onClick={openReel}
           </button>
 
           {project.flashWarning && !playing ? <WarningBadge /> : null}
-          {active ? (
+          {project.episodes?.length ? (
             <EpisodeButtons
               project={project}
               activeEpisodeIndex={episodeIndex}
-              onSelect={(nextIndex) => {
-                if (nextIndex !== episodeIndex) setProjectEpisode(project, index, nextIndex);
-                setDesktopGalleryPlaying(true);
-              }}
+              onSelect={startEpisode}
             />
           ) : null}
-          {!isMobile ? (
-            <div className="commercial-fullscreen" style={{
+          <div className="commercial-fullscreen" style={{
               position: "absolute", right: 8, bottom: 8, zIndex: 8,
               transition: "opacity 220ms ease",
             }}>
               <ControlButton onClick={openFullscreen} ariaLabel="Open fullscreen">
                 <FullscreenIcon active={false} size={17} />
               </ControlButton>
-            </div>
-          ) : null}
+          </div>
           {active ? (
             <div style={{
               position: "absolute", bottom: 0, left: 0, right: 0, height: 1,
@@ -3030,25 +3046,31 @@ onClick={openReel}
           ) : null}
         </div>
 
-        <div style={{ marginTop: 8, color: "#101010" }}>
-          <button
-            type="button"
-            className="commercial-title text-hover"
-            onClick={play}
-            style={{
-              textAlign: "left", fontSize: 12, fontWeight: 600, lineHeight: 1.2,
-              letterSpacing: "0.1em", textTransform: "uppercase",
-            }}
-          >
-            {project.title}
-          </button>
-          <div style={{
-            marginTop: 4, fontSize: 9.5, lineHeight: 1.35,
-            letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.66,
-          }}>
-            {project.leftMeta || project.role} · {project.year}
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "flex-start",
+          gap: 12, marginTop: 8, color: "#101010",
+        }}>
+          <div>
+            <button
+              type="button"
+              className="commercial-title text-hover"
+              onClick={play}
+              style={{
+                textAlign: "left", fontSize: 12, fontWeight: 600, lineHeight: 1.2,
+                letterSpacing: "0.1em", textTransform: "uppercase",
+              }}
+            >
+              {project.title}
+            </button>
+            <div style={{
+              marginTop: 4, fontSize: 9.5, lineHeight: 1.35,
+              letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.66,
+            }}>
+              {project.leftMeta || project.role} · {project.year}
+            </div>
+            {active ? <CommercialFilmCredits project={credits} /> : null}
           </div>
-          {active ? <CommercialFilmCredits project={credits} /> : null}
+          <CommercialPublicationLogo project={project} />
         </div>
       </article>
     );
@@ -3083,6 +3105,13 @@ onClick={openReel}
   @keyframes warningFadeIn {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes desktopFlashWhisper {
+    0% { opacity: 0; transform: translateY(3px); filter: blur(1.2px); }
+    18% { opacity: 0.64; transform: translateY(0); filter: blur(0px); }
+    62% { opacity: 0.58; transform: translateY(0); filter: blur(0px); }
+    100% { opacity: 0; transform: translateY(-2px); filter: blur(0.7px); }
   }
 
   @keyframes episodeHint {
@@ -3123,6 +3152,13 @@ onClick={openReel}
     padding: 0;
     cursor: pointer;
     font: inherit;
+  }
+
+  .commercial-media .episode-control-capsule {
+    top: 8px !important;
+    left: 8px !important;
+    max-width: calc(100% - 32px) !important;
+    box-sizing: content-box;
   }
 
   .commercial-media .commercial-fullscreen {
@@ -3608,13 +3644,453 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
               transition: "background 460ms ease",
             }}
           >
-            {section === "commercial" ? (
-              <div className="commercial-grid" style={{ padding: "78px 0 24px" }}>
-                {commercialProjects.map((project, index) => (
-                  renderCommercialCard(project, index)
-                ))}
-              </div>
-            ) : (
+            {section === "commercial" ? (() => {
+              const kristaIndex = projects.findIndex(
+                (project) => project.title === "Krista Papista",
+              );
+              const miuOneIndex = projects.findIndex(
+                (project) => project.id === "miu-miu-1",
+              );
+              const miuTwoIndex = projects.findIndex(
+                (project) => project.id === "miu-miu-2",
+              );
+              const tumiIndex = projects.findIndex(
+                (project) => project.title === "MYKITA · TUMI",
+              );
+              const katIndex = projects.findIndex(
+                (project) => project.title === "MYKITA · KAT",
+              );
+              const leicaIndex = projects.findIndex(
+                (project) => project.title === "MYKITA · LEICA",
+              );
+              const adidasOneIndex = projects.findIndex(
+                (project) => project.id === "adidas-1",
+              );
+              const adidasTwoIndex = projects.findIndex(
+                (project) => project.id === "adidas-2",
+              );
+              const homeshakeIndex = projects.findIndex(
+                (project) => project.title === "HOMESHAKE",
+              );
+              const mykitaIndex = projects.findIndex(
+                (project) => project.title === "MYKITA",
+              );
+
+              const renderMobileCampaignLogo = (project: Project) => {
+                if (
+                  !project.rightMetaLogo ||
+                  project.rightMetaLogo === instagramLabel
+                ) {
+                  return null;
+                }
+
+                const logo = (
+                  <img
+                    src={project.rightMetaLogo}
+                    alt="Platform"
+                    style={{
+                      height:
+                        project.rightMetaLogo === nownessLogo ||
+                        project.rightMetaLogo === idLogo
+                          ? 10
+                          : project.rightMetaLogo === highsnobietyLogo
+                            ? 11
+                            : 10,
+                      width: "auto",
+                      display: "block",
+                      opacity: 0.88,
+                      filter: "brightness(0) invert(1)",
+                    }}
+                  />
+                );
+
+                return project.rightMetaLink ? (
+                  <a
+                    href={project.rightMetaLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      display: "block",
+                      lineHeight: 0,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {logo}
+                  </a>
+                ) : (
+                  logo
+                );
+              };
+
+              const renderMobileCampaignCard = (
+                index: number,
+                options?: {
+                  aspect?: string;
+                  episodeIndex?: number;
+                  mediaScale?: number;
+                  title?: string;
+                  credit?: string | null;
+                  sequence?: string;
+                  proof?: string | null;
+                  showLogo?: boolean;
+                  showWarning?: boolean;
+                  showCenterPlay?: boolean;
+                },
+              ) => {
+                if (index < 0) return null;
+
+                const project = projects[index];
+                const episodeIndex =
+                  options?.episodeIndex ??
+                  getActiveEpisodeIndex(project, index);
+                const aspect = options?.aspect || "16 / 9";
+                const isVertical = aspect === "9 / 16";
+                const poster = isVertical
+                  ? getPortraitImage(project, episodeIndex)
+                  : getLandscapeImage(project, episodeIndex);
+                const cardHasPlayback =
+                  !!getEpisodeVideo(project, episodeIndex) ||
+                  !!project.mobileVimeoId;
+
+                const title = options?.title || project.title;
+                const credit =
+                  options?.credit === undefined
+                    ? `${project.leftMeta || project.role}${
+                        project.year ? ` · ${project.year}` : ""
+                      }`
+                    : options.credit;
+                const proof =
+                  options?.proof === undefined
+                    ? project.rightMetaExtra || null
+                    : options.proof;
+                const showLogo = options?.showLogo !== false;
+                const mediaScale = options?.mediaScale ?? 1;
+
+                return (
+                  <div
+                    key={`${project.id || project.title}-${index}-${episodeIndex}-${aspect}`}
+                    style={{
+                      position: "relative",
+                      width: "100%",
+                      aspectRatio: aspect,
+                      overflow: "hidden",
+                      background: "#080808",
+                      cursor: cardHasPlayback ? "pointer" : "default",
+                      touchAction: "pan-y",
+                      WebkitTapHighlightColor: "transparent",
+                      userSelect: "none",
+                    }}
+                    onClick={() => {
+                      if (!cardHasPlayback) return;
+                      setMobileActiveProject(project);
+                      setMobileActiveEpisodeIndex(episodeIndex);
+                    }}
+                  >
+                    <img
+                      src={poster}
+                      alt={project.title}
+                      draggable={false}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                        transform: `scale(${mediaScale})`,
+                        transformOrigin: "center center",
+                        touchAction: "pan-y",
+                        userSelect: "none",
+                      }}
+                    />
+
+                    {cardHasPlayback &&
+                    options?.showCenterPlay !== false ? (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: "absolute",
+                          left: "50%",
+                          top: isVertical ? "56%" : "50%",
+                          zIndex: 3,
+                          color: "rgba(255,255,255,0.72)",
+                          transform: "translate(-50%, -50%)",
+                          filter: "drop-shadow(0 1px 7px rgba(0,0,0,0.24))",
+                          pointerEvents: "none",
+                        }}
+                      >
+                        <PlayIcon size={13} />
+                      </div>
+                    ) : null}
+
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: isVertical ? "31%" : "42%",
+                        background:
+                          "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.10) 36%, rgba(0,0,0,0.55) 100%)",
+                        pointerEvents: "none",
+                      }}
+                    />
+
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: 14,
+                        right: 14,
+                        bottom: 13,
+                        zIndex: 4,
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) auto",
+                        gap: 16,
+                        alignItems: "end",
+                        color: "white",
+                        pointerEvents: "none",
+                        textShadow: "0 1px 10px rgba(0,0,0,0.28)",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            minWidth: 0,
+                            fontSize: 11.6,
+                            lineHeight: 1.08,
+                            fontWeight: 550,
+                            letterSpacing: "0.115em",
+                            textTransform: "uppercase",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {title}
+                        </div>
+
+                        {credit ? (
+                          <div
+                            style={{
+                              marginTop: 5,
+                              maxWidth: "92%",
+                              fontSize: 8.25,
+                              lineHeight: 1.28,
+                              fontWeight: 450,
+                              letterSpacing: "0.09em",
+                              textTransform: "uppercase",
+                              opacity: 0.76,
+                            }}
+                          >
+                            {credit}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <div
+                        style={{
+                          minWidth: 52,
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-end",
+                          gap: 6,
+                          textAlign: "right",
+                          paddingBottom: 1,
+                        }}
+                      >
+                        {options?.sequence ? (
+                          <div
+                            style={{
+                              fontSize: 8.4,
+                              lineHeight: 1,
+                              letterSpacing: "0.11em",
+                              textTransform: "uppercase",
+                              opacity: 0.7,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {options.sequence}
+                          </div>
+                        ) : null}
+
+                        {proof ? (
+                          <div
+                            style={{
+                              fontSize: 8.1,
+                              lineHeight: 1.15,
+                              letterSpacing: "0.085em",
+                              textTransform: "uppercase",
+                              opacity: 0.68,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {proof}
+                          </div>
+                        ) : null}
+
+                        {showLogo
+                          ? renderMobileCampaignLogo(project)
+                          : null}
+                      </div>
+                    </div>
+
+                    {(options?.showWarning ?? true) && project.flashWarning ? (
+                      project.title === "Krista Papista" ? (
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: 82,
+                            left: 14,
+                            zIndex: 5,
+                            color: "rgba(255,255,255,0.62)",
+                            fontSize: 7.25,
+                            lineHeight: 1,
+                            letterSpacing: "0.145em",
+                            textTransform: "uppercase",
+                            fontWeight: 450,
+                            textShadow: "0 1px 8px rgba(0,0,0,0.32)",
+                            pointerEvents: "none",
+                            opacity: 0,
+                            animation: "desktopFlashWhisper 2200ms ease 420ms both",
+                          }}
+                        >
+                          Flashing imagery
+                        </div>
+                      ) : (
+                        <WarningBadge />
+                      )
+                    ) : null}
+                  </div>
+                );
+              };
+
+              const hairlineGap = 0;
+              const projectGap = 0;
+
+              return (
+                <div
+                  style={{
+                    width: "100%",
+                    padding: 0,
+                    boxSizing: "border-box",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: projectGap,
+                    background: "#FFFFFF",
+                    paddingBottom: "max(12px, env(safe-area-inset-bottom))",
+                  }}
+                >
+                  {renderMobileCampaignCard(kristaIndex, {
+                    aspect: "16 / 9",
+                    proof: null,
+                  })}
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: hairlineGap,
+                    }}
+                  >
+                    {renderMobileCampaignCard(miuOneIndex, {
+                      aspect: "9 / 16",
+                      episodeIndex: 0,
+                      credit: "CINEMATOGRAPHY / MODEL DIRECTION · SS23",
+                      sequence: "01 / 04",
+                      showLogo: false,
+                      showCenterPlay: false,
+                    })}
+
+                    {renderMobileCampaignCard(miuOneIndex, {
+                      aspect: "9 / 16",
+                      episodeIndex: 1,
+                      credit: null,
+                      sequence: "02 / 04",
+                      showLogo: false,
+                      showCenterPlay: false,
+                    })}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: hairlineGap,
+                    }}
+                  >
+                    {renderMobileCampaignCard(tumiIndex, {
+                      aspect: "16 / 9",
+                    })}
+                    {renderMobileCampaignCard(katIndex, {
+                      aspect: "16 / 9",
+                    })}
+                  </div>
+
+                  {renderMobileCampaignCard(leicaIndex, {
+                    aspect: "2.39 / 1",
+                    mediaScale: 1.07,
+                  })}
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: hairlineGap,
+                    }}
+                  >
+                    {renderMobileCampaignCard(adidasOneIndex, {
+                      aspect: "16 / 9",
+                    })}
+                    {renderMobileCampaignCard(adidasTwoIndex, {
+                      aspect: "16 / 9",
+                    })}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: hairlineGap,
+                    }}
+                  >
+                    {renderMobileCampaignCard(miuTwoIndex, {
+                      aspect: "9 / 16",
+                      episodeIndex: 0,
+                      credit: null,
+                      sequence: "03 / 04",
+                      showLogo: false,
+                      showCenterPlay: false,
+                    })}
+
+                    {renderMobileCampaignCard(miuTwoIndex, {
+                      aspect: "9 / 16",
+                      episodeIndex: 1,
+                      credit: null,
+                      sequence: "04 / 04",
+                      showLogo: false,
+                      showCenterPlay: false,
+                    })}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: hairlineGap,
+                    }}
+                  >
+                    {renderMobileCampaignCard(homeshakeIndex, {
+                      aspect: "16 / 9",
+                    })}
+                    {renderMobileCampaignCard(mykitaIndex, {
+                      aspect: "16 / 9",
+                    })}
+                  </div>
+                </div>
+              );
+            })() : (
               <div
                 style={{
                   width: isMobileLandscape ? "78vw" : "100%",
@@ -3711,10 +4187,11 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
             <MobileVimeoOverlay
               project={mobileActiveProject}
               episodeIndex={mobileActiveEpisodeIndex}
-              onSelectEpisode={
-                section === "commercial" && mobileActiveProject.id !== reelProject.id
-                  ? setMobileActiveEpisodeIndex
-                  : undefined
+              preferVimeo={
+                section === "commercial" &&
+                mobileActiveEpisodeIndex === 0 &&
+                mobileActiveProject.aspect === "vertical" &&
+                mobileActiveProject.title !== "MYKITA · LEICA"
               }
               onClose={() => {
                 setMobileActiveProject(null);
