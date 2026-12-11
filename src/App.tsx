@@ -1358,17 +1358,17 @@ const consultingServices = [
   {
     name: "Consultation",
     price: 95,
-    description: "A 60-minute online session to discuss eligibility, project positioning, application strategy, and your questions.",
+    description: "A 60-minute online conversation about your project. We can look at where it fits, what to include, and how to get started or work through a draft.",
   },
   {
     name: "Application Review",
     price: 195,
-    description: "Written feedback on your project description, artistic approach, supporting materials, budget, and timeline.",
+    description: "Written feedback on your draft, including the project description, artistic approach, support materials, budget, and timeline. I’ll flag what’s clear and where more detail would help.",
   },
   {
     name: "Full Consultation",
-    price: 350,
-    description: "A full application review, a 60-minute online consultation, and a final review of your revised application.",
+    price: 385,
+    description: "A written review of your application, a 60-minute online session to talk through the feedback, and a final review after you revise.",
   },
 ];
 
@@ -1393,84 +1393,118 @@ function ConsultingPage() {
         }
         .grant-page *, .grant-page *::before, .grant-page *::after { box-sizing: border-box; }
         .grant-page a { color: inherit; }
-        .grant-page header, .grant-page footer {
+        .grant-page .grant-masthead, .grant-page main, .grant-page footer {
+          width: min(calc(100% - 48px), 1060px);
+          margin-inline: auto;
+        }
+        .grant-page .grant-masthead {
           display: flex;
           justify-content: space-between;
           align-items: baseline;
-          gap: 18px;
-          padding: 28px clamp(22px, 5vw, 72px);
-        }
-        .grant-page header a {
-          font-size: 13px;
-          font-weight: 500;
-          letter-spacing: .13em;
+          gap: 16px;
+          padding: 28px 0;
+          border-bottom: 1px solid #dbdbdb;
+          font-size: 11px;
+          letter-spacing: .15em;
           text-transform: uppercase;
-          text-decoration: none;
         }
-        .grant-page main { width: min(calc(100% - 44px), 1050px); margin: 0 auto; }
+        .grant-page .grant-masthead a { text-decoration: none; }
+        .grant-page .grant-masthead a:hover { text-decoration: underline; }
         .grant-page h1, .grant-page h2, .grant-page h3, .grant-page p { margin: 0; }
-        .grant-page .grant-intro { padding: clamp(52px, 9vw, 132px) 0 clamp(44px, 7vw, 92px); }
-        .grant-page h1 {
-          max-width: 13ch;
-          font-size: clamp(40px, 7.6vw, 100px);
-          line-height: .98;
-          font-weight: 450;
-          letter-spacing: -.055em;
-        }
-        .grant-page .grant-lead { max-width: 40ch; margin-top: 24px; font-size: clamp(18px, 2.4vw, 24px); }
-        .grant-page .grant-credentials {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 18px 36px;
-          padding-top: 22px;
-          border-top: 1px solid #d5d5d5;
-          color: #444;
-        }
-        .grant-page .grant-credentials strong { display: block; color: #141414; font-weight: 550; }
-        .grant-page section + section { margin-top: clamp(52px, 8vw, 96px); }
-        .grant-page h2 { margin-bottom: 20px; font-size: 26px; font-weight: 500; letter-spacing: -.025em; }
-        .grant-page .grant-services {
+        .grant-page .grant-intro {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          border-top: 1px solid #d5d5d5;
-          border-bottom: 1px solid #d5d5d5;
+          grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+          align-items: start;
+          gap: clamp(24px, 5vw, 72px);
+          padding: clamp(50px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
         }
-        .grant-page article { padding: 22px 22px 26px 0; }
-        .grant-page article + article { padding-left: 22px; border-left: 1px solid #d5d5d5; }
-        .grant-page h3 { font-size: 18px; font-weight: 550; }
-        .grant-page .grant-price { margin: 6px 0 12px; font-size: 20px; }
-        .grant-page .grant-price span { font-size: 12px; color: #555; }
-        .grant-page article p:last-child, .grant-page .grant-about { color: #444; }
-        .grant-page .grant-about { max-width: 65ch; }
-        .grant-page .grant-contact { margin-top: 24px; }
+        .grant-page h1 {
+          font-size: clamp(34px, 5.3vw, 68px);
+          line-height: 1.02;
+          font-weight: 450;
+          letter-spacing: -.052em;
+        }
+        .grant-page h1 span { display: block; }
+        .grant-page .grant-lead {
+          max-width: 29ch;
+          margin-top: 20px;
+          font-size: clamp(16px, 1.8vw, 19px);
+          line-height: 1.45;
+        }
+        .grant-page .grant-intro-copy { max-width: 47ch; color: #363636; }
+        .grant-page .grant-intro-copy p + p { margin-top: 16px; }
+        .grant-page h2 { margin-bottom: 16px; font-size: 23px; font-weight: 500; letter-spacing: -.025em; }
+        .grant-page .grant-services { border-top: 1px solid #cfcfcf; }
+        .grant-page article {
+          display: grid;
+          grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.4fr) auto;
+          align-items: start;
+          gap: clamp(16px, 3vw, 36px);
+          padding: 21px 0;
+          border-bottom: 1px solid #dbdbdb;
+          transition: background-color 240ms ease;
+        }
+        @media (hover: hover) {
+          .grant-page article:hover { background-color: #f7f7f7; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .grant-page article { transition: none; }
+        }
+        .grant-page h3 { font-size: 16px; font-weight: 550; }
+        .grant-page .grant-price { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+        .grant-page .grant-price span { font-size: 11px; color: #595959; }
+        .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
+        .grant-page .grant-bio {
+          display: grid;
+          grid-template-columns: 1fr 2.4fr;
+          gap: 24px clamp(24px, 5vw, 72px);
+          margin-top: clamp(54px, 8vw, 94px);
+        }
+        .grant-page .grant-about { max-width: 61ch; }
+        .grant-page .grant-about p + p { margin-top: 15px; }
         .grant-page .grant-contact a {
           display: inline-block;
-          background: #141414;
-          color: white;
-          padding: 11px 18px;
-          text-decoration: none;
+          text-decoration-thickness: 1px;
+          text-underline-offset: .25em;
+          font-weight: 550;
         }
-        .grant-page footer { margin-top: 64px; color: #555; font-size: 13px; }
-        @media (max-width: 640px) {
-          .grant-page .grant-services { grid-template-columns: 1fr; }
-          .grant-page article { padding: 18px 0; }
-          .grant-page article + article { padding-left: 0; border-left: 0; border-top: 1px solid #d5d5d5; }
+        .grant-page footer {
+          border-top: 1px solid #dbdbdb;
+          margin-top: 56px;
+          padding: 16px 0 32px;
+          color: #595959;
+          font-size: 12px;
+        }
+        @media (max-width: 700px) {
+          .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
+          .grant-page .grant-bio { gap: 0; }
+          .grant-page article { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 17px 0; }
+          .grant-page .grant-service-description { grid-row: 2; grid-column: 1 / -1; }
+          .grant-page .grant-price { grid-row: 1; grid-column: 2; }
         }
       `}</style>
-      <header>
-        <a href="/">Oliver McGarvey</a>
+      <div className="grant-masthead">
+        <span>Oliver McGarvey</span>
         <a href="/">Portfolio</a>
-      </header>
+      </div>
       <main>
         <div className="grant-intro">
-          <h1>Canada Council Grant Consulting</h1>
-          <p className="grant-lead">Independent application support for Canadian filmmakers and media artists.</p>
-        </div>
-
-        <div className="grant-credentials">
-          <div><strong>$250,000+ CAD</strong> in arts funding secured</div>
-          <div><strong>4 Canada Council</strong> peer assessment committees</div>
-          <div><strong>Filmmaker</strong> Netflix · NOWNESS · The Guardian</div>
+          <div>
+            <h1><span>Canada Council</span> <span>Grant Consulting</span></h1>
+            <p className="grant-lead">Creative grant support for filmmakers and artists.</p>
+          </div>
+          <div className="grant-intro-copy">
+            <p>
+              Grant writing is an art form of its own. I’ve secured more than $250,000 CAD in arts funding
+              for my own work and sat on four Canada Council artistic creation grant juries. My films have
+              appeared on Netflix and NOWNESS, with coverage in The Guardian, The Times, and Vogue UK.
+            </p>
+            <p>
+              A film can be quite clear in your head and still be hard to explain on paper. I can help you
+              figure out what to put in the application, what to leave out, and how to give a jury a sense
+              of the work you want to make.
+            </p>
+          </div>
         </div>
 
         <section aria-labelledby="grant-services-heading">
@@ -1479,25 +1513,37 @@ function ConsultingPage() {
             {consultingServices.map((service) => (
               <article key={service.name}>
                 <h3>{service.name}</h3>
+                <p className="grant-service-description">{service.description}</p>
                 <p className="grant-price">${service.price} <span>CAD</span></p>
-                <p>{service.description}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section aria-labelledby="grant-about-heading">
+        <section className="grant-bio" aria-labelledby="grant-about-heading">
           <h2 id="grant-about-heading">About Oliver</h2>
-          <p className="grant-about">
-            Oliver McGarvey is a Canadian filmmaker working across narrative, documentary, and experimental cinema.
-            He has secured funding from the Canada Council for the Arts, Alberta Foundation for the Arts,
-            Alberta Media Fund, Edmonton Arts Council, and Telefilm Canada.
-          </p>
-          <p className="grant-contact">
-            <a href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
-              Enquire by email
-            </a>
-          </p>
+          <div className="grant-about">
+            <p>
+              I’m a Canadian writer, director, and editor working between Edmonton and Berlin. My practice
+              spans narrative, documentary, and experimental film, alongside commissioned work. I’ve received
+              support from the Canada Council for the Arts, the Alberta Foundation for the Arts, the Alberta
+              Media Fund, the Edmonton Arts Council, and Telefilm Canada.
+            </p>
+            <p>
+              When I read a draft, I start with the project itself. I’ll tell you what I can picture, where
+              I get lost, and what I’d want to see in the support materials. Then we can look at whether the
+              budget and timeline give you room to make it that way.
+            </p>
+            <p>
+              If you’re just getting started, feel free to get in touch. Tell me a little about what you’re
+              working on and where you are in the process. It’s fine if you haven’t picked a grant or started a draft.
+            </p>
+            <p className="grant-contact">
+              <a href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
+                Get in touch
+              </a>
+            </p>
+          </div>
         </section>
       </main>
       <footer>Independent consulting service. No affiliation with or endorsement from the Canada Council for the Arts.</footer>
