@@ -1352,7 +1352,166 @@ function CommercialFilmCredits({ project }: { project: Project }) {
   );
 }
 
+const CONSULTING_PATH = "/consulting";
+
+const consultingServices = [
+  {
+    name: "Consultation",
+    price: 95,
+    description: "A 60-minute online session to discuss eligibility, project positioning, application strategy, and your questions.",
+  },
+  {
+    name: "Application Review",
+    price: 195,
+    description: "Written feedback on your project description, artistic approach, supporting materials, budget, and timeline.",
+  },
+  {
+    name: "Full Consultation",
+    price: 350,
+    description: "A full application review, a 60-minute online consultation, and a final review of your revised application.",
+  },
+];
+
+function ConsultingPage() {
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "Canada Council Grant Consulting | Oliver McGarvey";
+    return () => { document.title = previousTitle; };
+  }, []);
+
+  return (
+    <div className="grant-page">
+      <style>{`
+        .grant-page {
+          position: fixed;
+          inset: 0;
+          overflow: auto;
+          background: #fff;
+          color: #141414;
+          font: 400 16px/1.55 "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+          color-scheme: light;
+        }
+        .grant-page *, .grant-page *::before, .grant-page *::after { box-sizing: border-box; }
+        .grant-page a { color: inherit; }
+        .grant-page header, .grant-page footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 18px;
+          padding: 28px clamp(22px, 5vw, 72px);
+        }
+        .grant-page header a {
+          font-size: 13px;
+          font-weight: 500;
+          letter-spacing: .13em;
+          text-transform: uppercase;
+          text-decoration: none;
+        }
+        .grant-page main { width: min(calc(100% - 44px), 1050px); margin: 0 auto; }
+        .grant-page h1, .grant-page h2, .grant-page h3, .grant-page p { margin: 0; }
+        .grant-page .grant-intro { padding: clamp(52px, 9vw, 132px) 0 clamp(44px, 7vw, 92px); }
+        .grant-page h1 {
+          max-width: 13ch;
+          font-size: clamp(40px, 7.6vw, 100px);
+          line-height: .98;
+          font-weight: 450;
+          letter-spacing: -.055em;
+        }
+        .grant-page .grant-lead { max-width: 40ch; margin-top: 24px; font-size: clamp(18px, 2.4vw, 24px); }
+        .grant-page .grant-credentials {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 18px 36px;
+          padding-top: 22px;
+          border-top: 1px solid #d5d5d5;
+          color: #444;
+        }
+        .grant-page .grant-credentials strong { display: block; color: #141414; font-weight: 550; }
+        .grant-page section + section { margin-top: clamp(52px, 8vw, 96px); }
+        .grant-page h2 { margin-bottom: 20px; font-size: 26px; font-weight: 500; letter-spacing: -.025em; }
+        .grant-page .grant-services {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          border-top: 1px solid #d5d5d5;
+          border-bottom: 1px solid #d5d5d5;
+        }
+        .grant-page article { padding: 22px 22px 26px 0; }
+        .grant-page article + article { padding-left: 22px; border-left: 1px solid #d5d5d5; }
+        .grant-page h3 { font-size: 18px; font-weight: 550; }
+        .grant-page .grant-price { margin: 6px 0 12px; font-size: 20px; }
+        .grant-page .grant-price span { font-size: 12px; color: #555; }
+        .grant-page article p:last-child, .grant-page .grant-about { color: #444; }
+        .grant-page .grant-about { max-width: 65ch; }
+        .grant-page .grant-contact { margin-top: 24px; }
+        .grant-page .grant-contact a {
+          display: inline-block;
+          background: #141414;
+          color: white;
+          padding: 11px 18px;
+          text-decoration: none;
+        }
+        .grant-page footer { margin-top: 64px; color: #555; font-size: 13px; }
+        @media (max-width: 640px) {
+          .grant-page .grant-services { grid-template-columns: 1fr; }
+          .grant-page article { padding: 18px 0; }
+          .grant-page article + article { padding-left: 0; border-left: 0; border-top: 1px solid #d5d5d5; }
+        }
+      `}</style>
+      <header>
+        <a href="/">Oliver McGarvey</a>
+        <a href="/">Portfolio</a>
+      </header>
+      <main>
+        <div className="grant-intro">
+          <h1>Canada Council Grant Consulting</h1>
+          <p className="grant-lead">Independent application support for Canadian filmmakers and media artists.</p>
+        </div>
+
+        <div className="grant-credentials">
+          <div><strong>$250,000+ CAD</strong> in arts funding secured</div>
+          <div><strong>4 Canada Council</strong> peer assessment committees</div>
+          <div><strong>Filmmaker</strong> Netflix · NOWNESS · The Guardian</div>
+        </div>
+
+        <section aria-labelledby="grant-services-heading">
+          <h2 id="grant-services-heading">Services</h2>
+          <div className="grant-services">
+            {consultingServices.map((service) => (
+              <article key={service.name}>
+                <h3>{service.name}</h3>
+                <p className="grant-price">${service.price} <span>CAD</span></p>
+                <p>{service.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="grant-about-heading">
+          <h2 id="grant-about-heading">About Oliver</h2>
+          <p className="grant-about">
+            Oliver McGarvey is a Canadian filmmaker working across narrative, documentary, and experimental cinema.
+            He has secured funding from the Canada Council for the Arts, Alberta Foundation for the Arts,
+            Alberta Media Fund, Edmonton Arts Council, and Telefilm Canada.
+          </p>
+          <p className="grant-contact">
+            <a href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
+              Enquire by email
+            </a>
+          </p>
+        </section>
+      </main>
+      <footer>Independent consulting service. No affiliation with or endorsement from the Canada Council for the Arts.</footer>
+      <Analytics />
+    </div>
+  );
+}
+
 export default function App() {
+  const path = typeof window === "undefined" ? "/" : window.location.pathname.replace(/\/+$/, "");
+  return path === CONSULTING_PATH ? <ConsultingPage /> : <PortfolioApp />;
+}
+
+function PortfolioApp() {
   const isMobile = useIsMobile();
 const isMobileLandscape =
   isMobile &&
@@ -2806,6 +2965,23 @@ onClick={openReel}
   >
     Contact
   </button>
+  <a
+    className="text-hover"
+    href={CONSULTING_PATH}
+    tabIndex={mobileMenuOpen ? 0 : -1}
+    style={{
+      color: "white",
+      mixBlendMode: mobileCommercialUsesScrollHeader ? "difference" : "normal",
+      fontSize: 20,
+      letterSpacing: "0.18em",
+      textTransform: "uppercase",
+      textDecoration: "none",
+      fontWeight: 500,
+      opacity: 0.9,
+    }}
+  >
+    Consulting
+  </a>
 </div>
         </div>
       </div>
@@ -3464,6 +3640,14 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
         {item.label}
       </button>
     ))}
+    {desktopMenuOpen ? (
+      <a className="text-hover" href={CONSULTING_PATH} style={{
+        color: "inherit", textDecoration: "none", fontSize: 14,
+        letterSpacing: "0.11em", textTransform: "uppercase", opacity: 0.76,
+      }}>
+        Consulting
+      </a>
+    ) : null}
   </div>
 </div>
           <div
