@@ -1479,9 +1479,20 @@ function ConsultingPage() {
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
         .grant-page .grant-bio {
           display: grid;
-          grid-template-columns: 1fr 2.4fr;
-          gap: 24px clamp(24px, 5vw, 72px);
+          grid-template-columns: minmax(0, 1fr) minmax(0, .52fr);
+          column-gap: clamp(24px, 5vw, 72px);
           margin-top: clamp(54px, 8vw, 94px);
+        }
+        .grant-page .grant-bio h2 { grid-column: 1 / -1; }
+        .grant-page .grant-portrait { position: relative; margin: 0; }
+        .grant-page .grant-portrait img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          object-position: top left;
+          display: block;
         }
         .grant-page .grant-about { max-width: 61ch; }
         .grant-page .grant-about p + p { margin-top: 15px; }
@@ -1509,6 +1520,8 @@ function ConsultingPage() {
         @media (max-width: 700px) {
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
           .grant-page .grant-bio { gap: 0; }
+          .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
+          .grant-page .grant-portrait img { position: static; height: auto; }
           .grant-page article { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 17px 0; }
           .grant-page .grant-service-description { grid-row: 2; grid-column: 1 / -1; }
           .grant-page .grant-price { grid-row: 1; grid-column: 2; }
@@ -1579,6 +1592,9 @@ function ConsultingPage() {
               </a>
             </p>
           </div>
+          <figure className="grant-portrait">
+            <img src="/assets/headshot.webp" alt="Full-length portrait of Oliver McGarvey" width={1664} height={2744} loading="lazy" />
+          </figure>
         </section>
       </main>
       <footer>Independent consulting service. No affiliation with or endorsement from the Canada Council for the Arts.</footer>
