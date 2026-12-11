@@ -1542,13 +1542,14 @@ function ConsultingPage() {
           </div>
           <div className="grant-intro-copy">
             <p>
-              A film can be quite clear in your head and still be hard to explain on paper. I can help you
-              figure out what to put in the application, what to leave out, and how to give a jury a sense
-              of the work you want to make.
+              Writing a competitive grant application is hard. There’s an art to it. Having served on four
+              Canada Council juries, I can help you decide what to include, what to leave out, and how to
+              give a jury a strong sense of the work you want to make.
             </p>
             <p>
               I’ve secured over $250,000 CAD in grant funding for my own work from the Canada Council for
-              the Arts, AMF, AFA, EAC, and Telefilm Canada.
+              the Arts, AMF, AFA, EAC, and Telefilm Canada. In these sessions, I share practical insights
+              from writing and revising my own applications.
             </p>
           </div>
         </div>
