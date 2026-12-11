@@ -1479,8 +1479,8 @@ function ConsultingPage() {
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
         .grant-page .grant-bio {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, .52fr);
-          column-gap: clamp(24px, 5vw, 72px);
+          grid-template-columns: minmax(0, 61ch) minmax(0, 300px);
+          column-gap: clamp(24px, 3vw, 38px);
           margin-top: clamp(54px, 8vw, 94px);
         }
         .grant-page .grant-bio h2 { grid-column: 1 / -1; }
@@ -1542,15 +1542,13 @@ function ConsultingPage() {
           </div>
           <div className="grant-intro-copy">
             <p>
-              Grant writing is an art form of its own. I’ve secured more than $250,000 CAD in arts funding
-              for my own work and sat on four Canada Council artistic creation grant juries. My films have
-              appeared on Netflix and NOWNESS, with coverage in The Guardian, The Times, and Vogue UK.
+              A film can be quite clear in your head and still be hard to explain on paper. I can help you
+              figure out what to put in the application, what to leave out, and how to give a jury a sense
+              of the work you want to make.
             </p>
             <p>
-              A film can be quite clear in your head and still be hard to explain on paper. Having sat on
-              juries, I can read your application with a juror’s questions in mind. Together we can look at
-              what makes the work distinct, where the idea could go further, and what would make a stronger
-              case for funding. Working through those questions can make the film better, too.
+              I’ve secured over $250,000 CAD in grant funding for my own work from the Canada Council for
+              the Arts, AMF, AFA, EAC, and Telefilm Canada.
             </p>
           </div>
         </div>
@@ -1573,12 +1571,12 @@ function ConsultingPage() {
           <div className="grant-about">
             <p>
               I’m a Canadian writer, director, and editor working between Edmonton and Berlin. My practice
-              spans narrative, documentary, and experimental film, alongside commissioned work. I’ve received
-              support from the Canada Council for the Arts, the Alberta Foundation for the Arts, the Alberta
-              Media Fund, the Edmonton Arts Council, and Telefilm Canada.
+              spans narrative, documentary, and experimental film, alongside commissioned work. My films
+              have appeared on Netflix and NOWNESS, and my work has been covered by The Guardian, The Times,
+              and Vogue UK.
             </p>
             <p>
-              When I read a draft, I start with the project itself. I’ll tell you what I can picture, where
+              I’ve sat on four Canada Council artistic creation grant juries. When I read a draft, I start with the project itself. I’ll tell you what I can picture, where
               I get lost, and what I’d want to see in the support materials. Then we can look at whether the
               budget and timeline give you room to make it that way.
             </p>
