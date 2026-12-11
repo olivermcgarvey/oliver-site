@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 
 type OverlayItem = {
@@ -12,6 +12,8 @@ type EpisodeItem = {
   video: string;
   image: string;
   imageVertical?: string;
+  sourceProject?: Project;
+  preferVimeo?: boolean;
 };
 
 type Project = {
@@ -111,7 +113,7 @@ const narrativeProjects: Project[] = [
   },
 ];
 
-const commercialProjects: Project[] = [
+const commercialFilms: Project[] = [
 {
     title: "Krista Papista",
     status: "Released",
@@ -346,6 +348,55 @@ episodes: [
   overlays: [],
 },
 ];
+function commercialFilm(key: string) {
+  const film = commercialFilms.find((project) => (project.id || project.title) === key);
+  if (!film) throw new Error(`Missing commercial film: ${key}`);
+  return film;
+}
+
+function commercialCampaign(
+  id: string,
+  title: string,
+  sources: Project[],
+  labels?: string[],
+): Project {
+  const episodes = sources.flatMap((sourceProject) =>
+    (sourceProject.episodes || [{
+      video: sourceProject.video!,
+      image: sourceProject.imageLandscape || sourceProject.image,
+      imageVertical: sourceProject.imageVertical,
+    }]).map((episode, index) => ({
+      ...episode,
+      sourceProject,
+      preferVimeo: index === 0 && sourceProject.aspect === "vertical",
+    })),
+  ).map((episode, index) => ({
+    ...episode,
+    label: labels?.[index] ?? `EP ${String(index + 1).padStart(2, "0")}`,
+  }));
+
+  return { ...sources[0], id, title, episodes };
+}
+
+const commercialProjects: Project[] = [
+  commercialCampaign("mykita", "MYKITA", [
+    commercialFilm("MYKITA · TUMI"),
+    commercialFilm("MYKITA · KAT"),
+    commercialFilm("MYKITA"),
+  ], ["Tumi", "Kat", "MYKITA"]),
+  commercialCampaign("miu-miu", "MIU MIU", [
+    commercialFilm("miu-miu-1"),
+    commercialFilm("miu-miu-2"),
+  ]),
+  commercialFilm("Krista Papista"),
+  commercialCampaign("adidas", "Adidas", [
+    commercialFilm("adidas-1"),
+    commercialFilm("adidas-2"),
+  ]),
+  commercialFilm("MYKITA · LEICA"),
+  commercialFilm("HOMESHAKE"),
+];
+
 const reelProject: Project = {
   id: "director-reel",
   title: "",
@@ -620,6 +671,10 @@ function getEpisode(project: Project, episodeIndex = 0) {
   return project.episodes?.[episodeIndex];
 }
 
+function getFilmCredits(project: Project, episodeIndex: number) {
+  return getEpisode(project, episodeIndex)?.sourceProject ?? project;
+}
+
 function getEpisodeVideo(project: Project, episodeIndex = 0) {
   return getEpisode(project, episodeIndex)?.video || project.video;
 }
@@ -655,10 +710,12 @@ function EpisodeButtons({
   project,
   activeEpisodeIndex,
   onSelect,
+  inFlow = false,
 }: {
   project: Project;
   activeEpisodeIndex: number;
   onSelect: (episodeIndex: number) => void;
+  inFlow?: boolean;
 }) {
   if (!project.episodes?.length) return null;
 
@@ -666,13 +723,15 @@ function EpisodeButtons({
     <div
       className="episode-control-capsule"
       style={{
-        position: "absolute",
+        position: inFlow ? "static" : "absolute",
         top: 14,
         left: 14,
         zIndex: 8,
         display: "flex",
         gap: 6,
-        padding: "7px 8px 6px 8px",
+        flexWrap: "wrap",
+        maxWidth: inFlow ? "100%" : "calc(100% - 44px)",
+        padding: inFlow ? "0 0 8px" : "7px 8px 6px 8px",
         background: "rgba(0,0,0,0.48)",
         backdropFilter: "blur(7px)",
         pointerEvents: "auto",
@@ -682,7 +741,8 @@ function EpisodeButtons({
         <button
           key={episode.label}
           type="button"
-          className="episode-control-button"
+          className="text-hover"
+          aria-pressed={activeEpisodeIndex === episodeIndex}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(episodeIndex);
@@ -691,15 +751,14 @@ function EpisodeButtons({
             border: "none",
             background: "transparent",
             color: "white",
-            padding: "0 3px",
+            padding: inFlow ? "7px 5px" : "0 3px",
             margin: 0,
             cursor: "pointer",
             fontSize: 10,
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             opacity: activeEpisodeIndex === episodeIndex ? 0.94 : 0.52,
-            transform: "scale(1)",
-            transition: "opacity 240ms ease, transform 240ms ease",
+            transition: "opacity 240ms ease",
             fontFamily: "inherit",
           }}
         >
@@ -737,24 +796,6 @@ function getMobileVimeoSrc(id: string) {
 
   return `https://player.vimeo.com/video/${id}?${params.toString()}`;
 }
-function getCommercialVimeoPreviewSrc(id: string) {
-  const params = new URLSearchParams({
-    background: "1",
-    autoplay: "1",
-    loop: "1",
-    autopause: "0",
-    muted: "1",
-    controls: "0",
-    title: "0",
-    byline: "0",
-    portrait: "0",
-    playsinline: "1",
-    dnt: "1",
-  });
-
-  return `https://player.vimeo.com/video/${id}?${params.toString()}`;
-}
-
 function isSoftProofMeta(text?: string) {
   if (!text) return false;
 
@@ -779,7 +820,7 @@ function LinkedMeta({
   }
 
   return (
-    <a
+    <a className="text-hover"
       href={link}
       target="_blank"
       rel="noreferrer"
@@ -818,31 +859,6 @@ function WarningBadge() {
       }}
     >
       Flashing Imagery
-    </div>
-  );
-}
-
-function DesktopFlashWarning() {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 14,
-        left: 14,
-        zIndex: 6,
-        color: "rgba(255,255,255,0.58)",
-        fontSize: 7.75,
-        lineHeight: 1,
-        letterSpacing: "0.15em",
-        textTransform: "uppercase",
-        fontWeight: 450,
-        textShadow: "0 1px 8px rgba(0,0,0,0.3)",
-        pointerEvents: "none",
-        opacity: 0,
-        animation: "desktopFlashWhisper 2100ms ease 360ms both",
-      }}
-    >
-      Flashing imagery
     </div>
   );
 }
@@ -978,7 +994,7 @@ function MobileCardMeta({
           }}
         >
           {!project.rightMetaLogo && project.rightMetaLink ? (
-            <a
+            <a className="text-hover"
               href={project.rightMetaLink}
               target="_blank"
               rel="noreferrer"
@@ -1019,7 +1035,7 @@ function MobileCardMeta({
         {project.rightMetaLogo ? (
           project.rightMetaLogo === instagramLabel ? (
             project.rightMetaLink ? (
-              <a
+              <a className="text-hover"
                 href={project.rightMetaLink}
                 target="_blank"
                 rel="noreferrer"
@@ -1079,22 +1095,20 @@ function MobileVimeoOverlay({
   project,
   episodeIndex = 0,
   onClose,
-  preferVimeo = false,
+  onSelectEpisode,
 }: {
   project: Project;
   episodeIndex?: number;
   onClose: () => void;
-  preferVimeo?: boolean;
+  onSelectEpisode?: (episodeIndex: number) => void;
 }) {
   const directVideo = getEpisodeVideo(project, episodeIndex);
-  const hasVimeo =
-    !!project.mobileVimeoId && (preferVimeo || !directVideo);
+  const episode = getEpisode(project, episodeIndex);
+  const credits = getFilmCredits(project, episodeIndex);
+  const vimeoId = credits.mobileVimeoId;
+  const hasVimeo = !!vimeoId && (episode?.preferVimeo || !directVideo);
   const hasDirectVideo = !!directVideo && !hasVimeo;
-
-  const vimeoSrc = useMemo(
-    () => (project.mobileVimeoId ? getMobileVimeoSrc(project.mobileVimeoId) : ""),
-    [project.mobileVimeoId],
-  );
+  const vimeoSrc = vimeoId ? getMobileVimeoSrc(vimeoId) : "";
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -1110,6 +1124,8 @@ function MobileVimeoOverlay({
         position: "fixed",
         inset: 0,
         zIndex: 420,
+        display: "flex",
+        flexDirection: "column",
         background: "black",
       }}
     >
@@ -1141,14 +1157,15 @@ function MobileVimeoOverlay({
 
       <div
         style={{
-          position: "absolute",
-          inset: 0,
+          position: "relative",
+          minHeight: 0,
+          flex: "1 1 0",
           background: "black",
         }}
       >
         {hasVimeo ? (
           <iframe
-            key={project.mobileVimeoId}
+            key={`${vimeoId}-${episodeIndex}`}
             src={vimeoSrc}
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             allowFullScreen
@@ -1192,6 +1209,59 @@ function MobileVimeoOverlay({
           />
         )}
       </div>
+      {onSelectEpisode ? (
+        <div style={{
+          padding: "10px 16px max(10px, env(safe-area-inset-bottom))",
+          maxHeight: "34%",
+          overflowY: "auto",
+          color: "white",
+        }}>
+          {project.episodes?.length ? (
+            <EpisodeButtons
+              project={project}
+              activeEpisodeIndex={episodeIndex}
+              onSelect={onSelectEpisode}
+              inFlow
+            />
+          ) : null}
+          <div style={{ fontSize: 11, marginBottom: 4 }}>
+            {credits.title} · {credits.leftMeta || credits.role} · {credits.year}
+          </div>
+          <CommercialFilmCredits project={credits} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CommercialFilmCredits({ project }: { project: Project }) {
+  return (
+    <div style={{
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: "4px 12px",
+      fontSize: 10,
+      lineHeight: 1.4,
+      opacity: 0.72,
+    }}>
+      {project.leftMetaExtra && <LinkedMeta text={project.leftMetaExtra} link={project.leftMetaExtraLink} />}
+      {project.leftMetaThird && <span>{project.leftMetaThird}</span>}
+      {project.rightMetaExtra && <span>{project.rightMetaExtra}</span>}
+      {project.rightMetaLink && (
+        <a
+          className="text-hover"
+          href={project.rightMetaLink}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "inherit" }}
+        >
+          {project.rightMetaLogo === nownessLogo ? "NOWNESS"
+            : project.rightMetaLogo === idLogo ? "i-D"
+              : project.rightMetaLogo === highsnobietyLogo ? "Highsnobiety"
+                : project.rightMetaText || "Publication"}
+        </a>
+      )}
     </div>
   );
 }
@@ -1211,7 +1281,7 @@ const isMobileLandscape =
   const mobileCommercialScrollDistanceRef = useRef(0);
   const mobileCommercialScrollDirectionRef = useRef<"up" | "down" | null>(null);
   const desktopScrollRef = useRef<HTMLDivElement | null>(null);
-  const desktopCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const desktopCardRefs = useRef<Array<HTMLElement | null>>([]);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const navLockUntilRef = useRef(0);
@@ -1239,7 +1309,6 @@ const reelReturnRef = useRef<{
   const [hasEntered, setHasEntered] = useState(false);
   const [landingVisible, setLandingVisible] = useState(false);
   const [landingChoicesVisible, setLandingChoicesVisible] = useState(false);
-  const [landingHover, setLandingHover] = useState<"narrative" | "commercial" | null>(null);
 
   const [section, setSection] = useState<"narrative" | "commercial">("narrative");
 const [navHover, setNavHover] = useState<"narrative" | "commercial" | "about" | "reel" | null>(null);
@@ -1271,10 +1340,6 @@ const [fullscreenProjectOverride, setFullscreenProjectOverride] = useState<Proje
   const [showDesktopScrollCounter, setShowDesktopScrollCounter] = useState(false);
   const desktopScrollCounterTimerRef = useRef<number | null>(null);
   const [desktopHoveredProjectIndex, setDesktopHoveredProjectIndex] = useState<number | null>(null);
-  const [commercialHoverKey, setCommercialHoverKey] = useState<string | null>(null);
-  const [commercialInlinePlayingKey, setCommercialInlinePlayingKey] = useState<string | null>(null);
-  const commercialInlineVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const [desktopMenuHover, setDesktopMenuHover] = useState(false);
   const [desktopGalleryPlaying, setDesktopGalleryPlaying] = useState(true);
   const [episodeByProjectId, setEpisodeByProjectId] = useState<Record<string, number>>({});
 
@@ -1392,9 +1457,8 @@ const [mobileActiveEpisodeIndex, setMobileActiveEpisodeIndex] = useState(0);
 const current = fullscreenProjectOverride || projects[safeDisplayIndex];
 const currentEpisodeIndex = getActiveEpisodeIndex(current, safeDisplayIndex);
 const currentVideo = getEpisodeVideo(current, currentEpisodeIndex);
+const currentCredits = getFilmCredits(current, currentEpisodeIndex);
 const hasVideo = !!currentVideo;
-  const isVertical = current?.aspect === "vertical";
-  const galleryObjectFit = isVertical ? "contain" : "cover";
   const fullscreenObjectFit = "contain";
   const showFullscreenImageMeta = isFullscreen && !hasVideo;
   const showFullscreenVideoMeta = isFullscreen && hasVideo && showControls;
@@ -1480,8 +1544,6 @@ setMobileActiveProject(null);
 setMobileActiveEpisodeIndex(0);
     setDesktopActiveProjectIndex(null);
     setDesktopHoveredProjectIndex(null);
-    setCommercialHoverKey(null);
-    setCommercialInlinePlayingKey(null);
     setDesktopGalleryPlaying(true);
     pendingFullscreenTimeRef.current = null;
 
@@ -1589,7 +1651,7 @@ const nextRole = hasEntered
         video.pause();
       }
     }
-  }, [isActive, isPlaying, isMuted, hasVideo, isFullscreen, displayIndex, isMobile, videoReady]);
+  }, [isActive, isPlaying, isMuted, hasVideo, isFullscreen, displayIndex, isMobile, videoReady, currentVideo]);
 useEffect(() => {
   if (progressAnimationRef.current) {
     window.cancelAnimationFrame(progressAnimationRef.current);
@@ -1704,7 +1766,7 @@ useEffect(() => {
         tag === "textarea" ||
         target?.isContentEditable;
 
-if (isEditable) return;
+if (isEditable || target?.closest("button, a[href]")) return;
 if (e.code !== "Space") return;
 
 if (!hasVideo && desktopActiveProjectIndex === null) return;
@@ -1732,7 +1794,7 @@ flashCenterCue(nextPlaying ? "pause" : "play", 800);
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMobile, hasVideo, isActive, isPlaying]);
+  }, [isMobile, hasVideo, isActive, isPlaying, isFullscreen, desktopActiveProjectIndex]);
 
   useEffect(() => {
     return () => {
@@ -1970,7 +2032,6 @@ const goNext = (e?: React.MouseEvent) => {
     }
 
     setHasEntered(false);
-    setLandingHover(null);
     setSection("narrative");
     setCurrentIndex(0);
     setDisplayIndex(0);
@@ -1989,8 +2050,6 @@ const goNext = (e?: React.MouseEvent) => {
     setMobileActiveProject(null);
     setDesktopActiveProjectIndex(null);
     setDesktopHoveredProjectIndex(null);
-    setCommercialHoverKey(null);
-    setCommercialInlinePlayingKey(null);
     setDesktopGalleryPlaying(true);
     pendingFullscreenTimeRef.current = null;
   };
@@ -2185,12 +2244,12 @@ useEffect(() => {
           letterSpacing: "0.12em",
           textTransform: "uppercase",
           opacity: 0.58,
-          marginBottom: current.rightMetaExtra || current.rightMetaLogo ? 4 : 0,
+          marginBottom: currentCredits.rightMetaExtra || currentCredits.rightMetaLogo ? 4 : 0,
         }}
       >
-        {!current.rightMetaLogo && current.rightMetaLink ? (
-          <a
-            href={current.rightMetaLink}
+        {!currentCredits.rightMetaLogo && currentCredits.rightMetaLink ? (
+          <a className="text-hover"
+            href={currentCredits.rightMetaLink}
             target="_blank"
             rel="noreferrer"
             style={{
@@ -2201,18 +2260,18 @@ useEffect(() => {
               gap: 6,
             }}
           >
-            <span>{current.rightMetaText || current.status}</span>
+            <span>{currentCredits.rightMetaText || current.status}</span>
             <ExternalArrowIcon />
           </a>
         ) : (
-          current.rightMetaText || current.status
+          currentCredits.rightMetaText || current.status
         )}
       </div>
 
-      {current.rightMetaExtra ? (
+      {currentCredits.rightMetaExtra ? (
         <div
           style={{
-            marginBottom: current.rightMetaLogo ? 4 : 0,
+            marginBottom: currentCredits.rightMetaLogo ? 4 : 0,
             fontSize: 9.5,
             letterSpacing: "0.11em",
             textTransform: "uppercase",
@@ -2220,15 +2279,15 @@ useEffect(() => {
             whiteSpace: "nowrap",
           }}
         >
-          {current.rightMetaExtra}
+          {currentCredits.rightMetaExtra}
         </div>
       ) : null}
 
-      {current.rightMetaLogo ? (
-        current.rightMetaLogo === instagramLabel ? (
-          current.rightMetaLink ? (
-            <a
-              href={current.rightMetaLink}
+      {currentCredits.rightMetaLogo ? (
+        currentCredits.rightMetaLogo === instagramLabel ? (
+          currentCredits.rightMetaLink ? (
+            <a className="text-hover"
+              href={currentCredits.rightMetaLink}
               target="_blank"
               rel="noreferrer"
               style={{
@@ -2261,24 +2320,24 @@ useEffect(() => {
               IG
             </div>
           )
-        ) : current.rightMetaLink ? (
+        ) : currentCredits.rightMetaLink ? (
           <a
-            href={current.rightMetaLink}
+            href={currentCredits.rightMetaLink}
             target="_blank"
             rel="noreferrer"
             style={{ display: "block", lineHeight: 0, textDecoration: "none" }}
           >
             <img
-              src={current.rightMetaLogo}
+              src={currentCredits.rightMetaLogo}
               alt="Platform"
-              style={platformLogoStyle(current.rightMetaLogo)}
+              style={platformLogoStyle(currentCredits.rightMetaLogo)}
             />
           </a>
         ) : (
           <img
-            src={current.rightMetaLogo}
+            src={currentCredits.rightMetaLogo}
             alt="Platform"
-            style={platformLogoStyle(current.rightMetaLogo)}
+            style={platformLogoStyle(currentCredits.rightMetaLogo)}
           />
         )
       ) : null}
@@ -2421,7 +2480,7 @@ useEffect(() => {
           background: "transparent",
         }}
       >
-<button
+<button className="text-hover"
   type="button"
   onClick={() => {
     setMobileMenuOpen((prev) => !prev);
@@ -2503,7 +2562,7 @@ useEffect(() => {
               marginBottom: 48,
             }}
           >
-  <button
+  <button className="text-hover"
     type="button"
     onClick={() => enterSection("narrative")}
     style={{
@@ -2525,7 +2584,7 @@ useEffect(() => {
     Narrative
   </button>
 
-  <button
+  <button className="text-hover"
     type="button"
     onClick={() => enterSection("commercial")}
     style={{
@@ -2547,7 +2606,7 @@ useEffect(() => {
     Commercial
   </button>
 
-  <button
+  <button className="text-hover"
     type="button"
 onClick={openReel}
     style={{
@@ -2569,7 +2628,7 @@ onClick={openReel}
     Reel
   </button>
 
-  <button
+  <button className="text-hover"
     type="button"
     onClick={() => {
       setMobileMenuOpen(false);
@@ -2595,7 +2654,7 @@ onClick={openReel}
     About
   </button>
 
-  <button
+  <button className="text-hover"
     type="button"
     onClick={() => {
       setMobileMenuOpen(false);
@@ -2736,7 +2795,7 @@ onClick={openReel}
               Contact
             </div>
 
-            <a
+            <a className="text-hover"
               href="mailto:contact@olivermcgarvey.com"
               style={{
                 fontSize: 13.5,
@@ -2766,13 +2825,13 @@ onClick={openReel}
                 opacity: 0.58,
               }}
             >
-              <a href={instagramUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+              <a className="text-hover" href={instagramUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
                 Instagram
               </a>
-              <a href={linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+              <a className="text-hover" href={linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
                 LinkedIn
               </a>
-              <a href={imdbUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+              <a className="text-hover" href={imdbUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
                 IMDb
               </a>
             </div>
@@ -2816,6 +2875,185 @@ onClick={openReel}
     </>
   );
 
+  const renderCommercialCard = (project: Project, index: number) => {
+    const episodeIndex = getActiveEpisodeIndex(project, index);
+    const active = !isMobile && desktopActiveProjectIndex === index;
+    const hovered = !isMobile && desktopHoveredProjectIndex === index;
+    const playing = active && desktopGalleryPlaying;
+    const video = getEpisodeVideo(project, episodeIndex);
+    const credits = getFilmCredits(project, episodeIndex);
+    const poster = getLandscapeImage(project, episodeIndex);
+
+    const play = () => {
+      if (isMobile) {
+        setMobileActiveProject(project);
+        setMobileActiveEpisodeIndex(episodeIndex);
+      } else if (active) {
+        setDesktopGalleryPlaying((wasPlaying) => !wasPlaying);
+      } else {
+        if (desktopActiveProjectIndex !== null) {
+          desktopGalleryVideoRefs.current[desktopActiveProjectIndex]?.pause();
+        }
+        setDesktopActiveProjectIndex(index);
+        setDesktopGalleryPlaying(true);
+      }
+    };
+
+    const openFullscreen = (event: React.MouseEvent) => {
+      event.stopPropagation();
+      pendingFullscreenTimeRef.current =
+        desktopGalleryVideoRefs.current[index]?.currentTime ?? null;
+      if (desktopActiveProjectIndex !== null) {
+        desktopGalleryVideoRefs.current[desktopActiveProjectIndex]?.pause();
+      }
+      setFullscreenProjectOverride(null);
+      setCurrentIndex(index);
+      setDisplayIndex(index);
+      setIsActive(true);
+      setIsPlaying(true);
+      setIsMuted(false);
+      setVideoReady(false);
+      setShowControls(true);
+      setCursorHidden(false);
+      setDesktopActiveProjectIndex(null);
+      setDesktopHoveredProjectIndex(null);
+      setIsFullscreen(true);
+    };
+
+    return (
+      <article
+        key={project.id || project.title}
+        ref={isMobile ? undefined : (node) => {
+          desktopCardRefs.current[index] = node;
+        }}
+        style={{ minWidth: 0 }}
+      >
+        <div
+          className="commercial-media"
+          onMouseEnter={() => setDesktopHoveredProjectIndex(index)}
+          onMouseLeave={() => setDesktopHoveredProjectIndex(null)}
+          style={{
+            position: "relative",
+            aspectRatio: "16 / 9",
+            background: "#080808",
+            overflow: "hidden",
+          }}
+        >
+          <button
+            type="button"
+            className="commercial-play"
+            aria-label={`${playing ? "Pause" : "Play"} ${project.title}`}
+            onClick={play}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+          >
+            {active && video ? (
+              <video
+                key={video}
+                src={video}
+                poster={poster}
+                autoPlay={playing}
+                playsInline
+                preload="metadata"
+                ref={(node) => {
+                  desktopGalleryVideoRefs.current[index] = node;
+                  if (!node) return;
+                  if (playing) node.play().catch(() => {});
+                  else node.pause();
+                }}
+                onEnded={(event) => {
+                  if (!playNextEpisode(project, index)) {
+                    event.currentTarget.currentTime = 0;
+                    event.currentTarget.play().catch(() => {});
+                  }
+                }}
+                style={{ width: "100%", height: "100%", display: "block", objectFit: "contain" }}
+              />
+            ) : (
+              <img
+                src={poster}
+                alt=""
+                draggable={false}
+                style={{ width: "100%", height: "100%", display: "block", objectFit: "cover" }}
+              />
+            )}
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "grid",
+                placeItems: "center",
+                color: "white",
+                opacity: hovered ? 0.9 : playing ? 0 : 0.72,
+                filter: "drop-shadow(0 1px 5px #000)",
+                pointerEvents: "none",
+              }}
+            >
+              {playing ? <PauseIcon size={17} /> : <PlayIcon size={17} />}
+            </span>
+          </button>
+
+          {project.flashWarning && !playing ? <WarningBadge /> : null}
+          {active ? (
+            <EpisodeButtons
+              project={project}
+              activeEpisodeIndex={episodeIndex}
+              onSelect={(nextIndex) => {
+                if (nextIndex !== episodeIndex) setProjectEpisode(project, index, nextIndex);
+                setDesktopGalleryPlaying(true);
+              }}
+            />
+          ) : null}
+          {!isMobile ? (
+            <div className="commercial-fullscreen" style={{
+              position: "absolute", right: 8, bottom: 8, zIndex: 8,
+              transition: "opacity 220ms ease",
+            }}>
+              <ControlButton onClick={openFullscreen} ariaLabel="Open fullscreen">
+                <FullscreenIcon active={false} size={17} />
+              </ControlButton>
+            </div>
+          ) : null}
+          {active ? (
+            <div style={{
+              position: "absolute", bottom: 0, left: 0, right: 0, height: 1,
+              background: "rgba(255,255,255,0.13)", pointerEvents: "none",
+            }}>
+              <div
+                ref={(node) => { galleryProgressRefs.current[index] = node; }}
+                style={{
+                  height: "100%", background: "rgba(255,255,255,0.54)",
+                  transform: "scaleX(0)", transformOrigin: "left center",
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <div style={{ marginTop: 8, color: "#101010" }}>
+          <button
+            type="button"
+            className="commercial-title text-hover"
+            onClick={play}
+            style={{
+              textAlign: "left", fontSize: 12, fontWeight: 600, lineHeight: 1.2,
+              letterSpacing: "0.1em", textTransform: "uppercase",
+            }}
+          >
+            {project.title}
+          </button>
+          <div style={{
+            marginTop: 4, fontSize: 9.5, lineHeight: 1.35,
+            letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.66,
+          }}>
+            {project.leftMeta || project.role} · {project.year}
+          </div>
+          {active ? <CommercialFilmCredits project={credits} /> : null}
+        </div>
+      </article>
+    );
+  };
+
   const isLightCommercial =
     hasEntered &&
     section === "commercial" &&
@@ -2847,13 +3085,6 @@ onClick={openReel}
     to { opacity: 1; transform: translateY(0); }
   }
 
-  @keyframes desktopFlashWhisper {
-    0% { opacity: 0; transform: translateY(3px); filter: blur(1.2px); }
-    18% { opacity: 0.64; transform: translateY(0); filter: blur(0px); }
-    62% { opacity: 0.58; transform: translateY(0); filter: blur(0px); }
-    100% { opacity: 0; transform: translateY(-2px); filter: blur(0.7px); }
-  }
-
   @keyframes episodeHint {
     0% { background: rgba(0,0,0,0.48); }
     38% { background: rgba(0,0,0,0.68); }
@@ -2864,9 +3095,42 @@ onClick={openReel}
     animation: episodeHint 1400ms ease 600ms 1;
   }
 
-  .episode-control-button:hover {
-    opacity: 0.86 !important;
-    transform: scale(1.04) !important;
+  .text-hover {
+    filter: blur(0px);
+    transition-property: opacity, filter !important;
+    transition-duration: 320ms, 420ms !important;
+    transition-timing-function: ease !important;
+  }
+
+  @media (hover: hover) {
+    .text-hover:hover { filter: blur(2px); }
+  }
+
+  .commercial-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(14px, 2.8vw, 36px);
+    width: 89%;
+    max-width: 1540px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  .commercial-play, .commercial-title {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .commercial-media .commercial-fullscreen {
+    opacity: 0.75;
+  }
+
+  .commercial-media:not(:hover):not(:focus-within) .commercial-fullscreen {
+    opacity: 0;
   }
 `}</style>
 
@@ -2939,7 +3203,7 @@ onClick={openReel}
     transition: "opacity 520ms ease",
   }}
 >
-  <button
+  <button className="text-hover"
     type="button"
     onClick={(e) => {
       e.stopPropagation();
@@ -2947,11 +3211,9 @@ onClick={openReel}
       setIsBioOpen(false);
     }}
     onMouseEnter={() => {
-      setDesktopMenuHover(true);
       setNavHover("about");
     }}
     onMouseLeave={() => {
-      setDesktopMenuHover(false);
       setNavHover(null);
     }}
     aria-label={desktopMenuOpen ? "Close menu" : "Open menu"}
@@ -2966,8 +3228,7 @@ onClick={openReel}
       letterSpacing: "0.13em",
       textTransform: "uppercase",
       opacity: navHover === "about" || desktopMenuOpen ? 0.96 : 0.76,
-      filter: desktopMenuHover ? "blur(2px)" : "blur(0px)",
-      transition: "opacity 320ms ease, filter 420ms ease",
+      transition: "opacity 320ms ease",
     }}
   >
     Menu
@@ -2994,7 +3255,7 @@ onClick={openReel}
   { label: "Reel", action: openReel, key: "reel" },
   { label: "About", action: openAbout, key: "about" },
 ].map((item) => (
-      <button
+      <button className="text-hover"
         key={item.key}
         type="button"
         onClick={(e) => {
@@ -3129,7 +3390,7 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
       Contact
     </div>
 
-    <a
+    <a className="text-hover"
       href="mailto:contact@olivermcgarvey.com"
       style={{
         fontSize: 14,
@@ -3168,13 +3429,13 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
         opacity: 0.5,
       }}
     >
-      <a href={instagramUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+      <a className="text-hover" href={instagramUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
         Instagram
       </a>
-      <a href={linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+      <a className="text-hover" href={linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
         LinkedIn
       </a>
-      <a href={imdbUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+      <a className="text-hover" href={imdbUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
         IMDb
       </a>
     </div>
@@ -3301,267 +3562,28 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
               transition: "opacity 1100ms ease",
             }}
           >
-            <button
-              type="button"
-              onClick={() => enterSection("narrative")}
-              onMouseEnter={() => setLandingHover("narrative")}
-              onMouseLeave={() => setLandingHover(null)}
-              style={{
-                position: "relative",
-                border: "none",
-                background: "transparent",
-                color: "inherit",
-                cursor: "pointer",
-                padding: 0,
-                margin: 0,
-                fontSize: isMobile ? 15 : 16,
-                textTransform: "uppercase",
-                fontWeight: isMobile ? 450 : 300,
-                opacity:
-                  landingHover === null
-                    ? isMobile
-                      ? 0.82
-                      : 0.68
-                    : landingHover === "narrative"
-                      ? 0.82
-                      : 0.44,
-                transition: "opacity 520ms ease",
-              }}
-            >
-              {/* NARRATIVE: dreamlike vertical double exposure / soft hallucination */}
-              <span
-                aria-hidden="true"
+            {(["narrative", "commercial"] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className="text-hover"
+                onClick={() => enterSection(choice)}
                 style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
+                  border: "none",
+                  background: "transparent",
+                  color: "inherit",
+                  cursor: "pointer",
+                  padding: 0,
+                  fontSize: isMobile ? 15 : 16,
+                  textTransform: "uppercase",
+                  fontWeight: isMobile ? 450 : 300,
                   letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "narrative" ? 0.27 : 0,
-                  filter:
-                    !isMobile && landingHover === "narrative"
-                      ? "blur(4.8px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "narrative"
-                      ? "translateY(-11px) scaleX(1.08) scaleY(1.16)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 520ms ease, transform 760ms cubic-bezier(0.22, 1, 0.36, 1), filter 620ms ease",
+                  opacity: isMobile ? 0.82 : 0.68,
                 }}
               >
-                Narrative
-              </span>
-
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
-                  letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "narrative" ? 0.19 : 0,
-                  filter:
-                    !isMobile && landingHover === "narrative"
-                      ? "blur(6.8px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "narrative"
-                      ? "translateY(12px) scaleX(1.14) scaleY(1.2)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 580ms ease, transform 880ms cubic-bezier(0.22, 1, 0.36, 1), filter 720ms ease",
-                }}
-              >
-                Narrative
-              </span>
-
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
-                  letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "narrative" ? 0.11 : 0,
-                  filter:
-                    !isMobile && landingHover === "narrative"
-                      ? "blur(9px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "narrative"
-                      ? "translateY(2px) scaleX(1.38) scaleY(0.86)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 650ms ease, transform 920ms cubic-bezier(0.22, 1, 0.36, 1), filter 760ms ease",
-                }}
-              >
-                Narrative
-              </span>
-
-              <span
-                style={{
-                  position: "relative",
-                  display: "inline-block",
-                  letterSpacing:
-                    !isMobile && landingHover === "narrative"
-                      ? "0.31em"
-                      : "0.22em",
-                  transform:
-                    !isMobile && landingHover === "narrative"
-                      ? "translateY(-1px) scaleX(1.1) scaleY(1.08)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  filter:
-                    !isMobile && landingHover === "narrative"
-                      ? "blur(3.2px)"
-                      : "blur(0px)",
-                  textShadow:
-                    !isMobile && landingHover === "narrative"
-                      ? "0 -5px 10px rgba(255,255,255,0.14), 0 6px 13px rgba(255,255,255,0.13), 0 0 18px rgba(255,255,255,0.12)"
-                      : "none",
-                  transition:
-                    "letter-spacing 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 720ms cubic-bezier(0.22, 1, 0.36, 1), filter 560ms ease, text-shadow 620ms ease",
-                }}
-              >
-                Narrative
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => enterSection("commercial")}
-              onMouseEnter={() => setLandingHover("commercial")}
-              onMouseLeave={() => setLandingHover(null)}
-              style={{
-                position: "relative",
-                border: "none",
-                background: "transparent",
-                color: "inherit",
-                cursor: "pointer",
-                padding: 0,
-                margin: 0,
-                fontSize: isMobile ? 15 : 16,
-                textTransform: "uppercase",
-                fontWeight: isMobile ? 450 : 300,
-                opacity:
-                  landingHover === null
-                    ? isMobile
-                      ? 0.82
-                      : 0.68
-                    : landingHover === "commercial"
-                      ? 0.82
-                      : 0.44,
-                transition: "opacity 520ms ease",
-              }}
-            >
-              {/* COMMERCIAL: same soft optical distortion as Narrative */}
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
-                  letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "commercial" ? 0.27 : 0,
-                  filter:
-                    !isMobile && landingHover === "commercial"
-                      ? "blur(4.8px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "commercial"
-                      ? "translateY(-11px) scaleX(1.08) scaleY(1.16)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 520ms ease, transform 760ms cubic-bezier(0.22, 1, 0.36, 1), filter 620ms ease",
-                }}
-              >
-                Commercial
-              </span>
-
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
-                  letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "commercial" ? 0.19 : 0,
-                  filter:
-                    !isMobile && landingHover === "commercial"
-                      ? "blur(6.8px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "commercial"
-                      ? "translateY(12px) scaleX(1.14) scaleY(1.2)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 580ms ease, transform 880ms cubic-bezier(0.22, 1, 0.36, 1), filter 720ms ease",
-                }}
-              >
-                Commercial
-              </span>
-
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "block",
-                  pointerEvents: "none",
-                  letterSpacing: "0.22em",
-                  opacity:
-                    !isMobile && landingHover === "commercial" ? 0.11 : 0,
-                  filter:
-                    !isMobile && landingHover === "commercial"
-                      ? "blur(9px)"
-                      : "blur(0px)",
-                  transform:
-                    !isMobile && landingHover === "commercial"
-                      ? "translateY(2px) scaleX(1.38) scaleY(0.86)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  transition:
-                    "opacity 650ms ease, transform 920ms cubic-bezier(0.22, 1, 0.36, 1), filter 760ms ease",
-                }}
-              >
-                Commercial
-              </span>
-
-              <span
-                style={{
-                  position: "relative",
-                  display: "inline-block",
-                  letterSpacing:
-                    !isMobile && landingHover === "commercial"
-                      ? "0.31em"
-                      : "0.22em",
-                  transform:
-                    !isMobile && landingHover === "commercial"
-                      ? "translateY(-1px) scaleX(1.1) scaleY(1.08)"
-                      : "translateY(0) scaleX(1) scaleY(1)",
-                  filter:
-                    !isMobile && landingHover === "commercial"
-                      ? "blur(3.2px)"
-                      : "blur(0px)",
-                  textShadow:
-                    !isMobile && landingHover === "commercial"
-                      ? "0 -5px 10px rgba(255,255,255,0.14), 0 6px 13px rgba(255,255,255,0.13), 0 0 18px rgba(255,255,255,0.12)"
-                      : "none",
-                  transition:
-                    "letter-spacing 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 720ms cubic-bezier(0.22, 1, 0.36, 1), filter 560ms ease, text-shadow 620ms ease",
-                }}
-              >
-                Commercial
-              </span>
-            </button>
+                {choice}
+              </button>
+            ))}
           </div>
         </div>
       ) : isMobile ? (
@@ -3586,454 +3608,13 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
               transition: "background 460ms ease",
             }}
           >
-            {section === "commercial" ? (() => {
-              const kristaIndex = projects.findIndex(
-                (project) => project.title === "Krista Papista",
-              );
-              const miuOneIndex = projects.findIndex(
-                (project) => project.id === "miu-miu-1",
-              );
-              const miuTwoIndex = projects.findIndex(
-                (project) => project.id === "miu-miu-2",
-              );
-              const tumiIndex = projects.findIndex(
-                (project) => project.title === "MYKITA · TUMI",
-              );
-              const katIndex = projects.findIndex(
-                (project) => project.title === "MYKITA · KAT",
-              );
-              const leicaIndex = projects.findIndex(
-                (project) => project.title === "MYKITA · LEICA",
-              );
-              const adidasOneIndex = projects.findIndex(
-                (project) => project.id === "adidas-1",
-              );
-              const adidasTwoIndex = projects.findIndex(
-                (project) => project.id === "adidas-2",
-              );
-              const homeshakeIndex = projects.findIndex(
-                (project) => project.title === "HOMESHAKE",
-              );
-              const mykitaIndex = projects.findIndex(
-                (project) => project.title === "MYKITA",
-              );
-
-              const renderMobileCampaignLogo = (project: Project) => {
-                if (
-                  !project.rightMetaLogo ||
-                  project.rightMetaLogo === instagramLabel
-                ) {
-                  return null;
-                }
-
-                const logo = (
-                  <img
-                    src={project.rightMetaLogo}
-                    alt="Platform"
-                    style={{
-                      height:
-                        project.rightMetaLogo === nownessLogo ||
-                        project.rightMetaLogo === idLogo
-                          ? 10
-                          : project.rightMetaLogo === highsnobietyLogo
-                            ? 11
-                            : 10,
-                      width: "auto",
-                      display: "block",
-                      opacity: 0.88,
-                      filter: "brightness(0) invert(1)",
-                    }}
-                  />
-                );
-
-                return project.rightMetaLink ? (
-                  <a
-                    href={project.rightMetaLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    style={{
-                      display: "block",
-                      lineHeight: 0,
-                      textDecoration: "none",
-                    }}
-                  >
-                    {logo}
-                  </a>
-                ) : (
-                  logo
-                );
-              };
-
-              const renderMobileCampaignCard = (
-                index: number,
-                options?: {
-                  aspect?: string;
-                  episodeIndex?: number;
-                  mediaScale?: number;
-                  title?: string;
-                  credit?: string | null;
-                  sequence?: string;
-                  proof?: string | null;
-                  showLogo?: boolean;
-                  showWarning?: boolean;
-                  showCenterPlay?: boolean;
-                },
-              ) => {
-                if (index < 0) return null;
-
-                const project = projects[index];
-                const episodeIndex =
-                  options?.episodeIndex ??
-                  getActiveEpisodeIndex(project, index);
-                const aspect = options?.aspect || "16 / 9";
-                const isVertical = aspect === "9 / 16";
-                const poster = isVertical
-                  ? getPortraitImage(project, episodeIndex)
-                  : getLandscapeImage(project, episodeIndex);
-                const cardHasPlayback =
-                  !!getEpisodeVideo(project, episodeIndex) ||
-                  !!project.mobileVimeoId;
-
-                const title = options?.title || project.title;
-                const credit =
-                  options?.credit === undefined
-                    ? `${project.leftMeta || project.role}${
-                        project.year ? ` · ${project.year}` : ""
-                      }`
-                    : options.credit;
-                const proof =
-                  options?.proof === undefined
-                    ? project.rightMetaExtra || null
-                    : options.proof;
-                const showLogo = options?.showLogo !== false;
-                const mediaScale = options?.mediaScale ?? 1;
-
-                return (
-                  <div
-                    key={`${project.id || project.title}-${index}-${episodeIndex}-${aspect}`}
-                    style={{
-                      position: "relative",
-                      width: "100%",
-                      aspectRatio: aspect,
-                      overflow: "hidden",
-                      background: "#080808",
-                      cursor: cardHasPlayback ? "pointer" : "default",
-                      touchAction: "pan-y",
-                      WebkitTapHighlightColor: "transparent",
-                      userSelect: "none",
-                    }}
-                    onClick={() => {
-                      if (!cardHasPlayback) return;
-                      setMobileActiveProject(project);
-                      setMobileActiveEpisodeIndex(episodeIndex);
-                    }}
-                  >
-                    <img
-                      src={poster}
-                      alt={project.title}
-                      draggable={false}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
-                        transform: `scale(${mediaScale})`,
-                        transformOrigin: "center center",
-                        touchAction: "pan-y",
-                        userSelect: "none",
-                        WebkitUserDrag: "none",
-                      }}
-                    />
-
-                    {cardHasPlayback &&
-                    options?.showCenterPlay !== false ? (
-                      <div
-                        aria-hidden="true"
-                        style={{
-                          position: "absolute",
-                          left: "50%",
-                          top: isVertical ? "56%" : "50%",
-                          zIndex: 3,
-                          color: "rgba(255,255,255,0.72)",
-                          transform: "translate(-50%, -50%)",
-                          filter: "drop-shadow(0 1px 7px rgba(0,0,0,0.24))",
-                          pointerEvents: "none",
-                        }}
-                      >
-                        <PlayIcon size={13} />
-                      </div>
-                    ) : null}
-
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: isVertical ? "31%" : "42%",
-                        background:
-                          "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.10) 36%, rgba(0,0,0,0.55) 100%)",
-                        pointerEvents: "none",
-                      }}
-                    />
-
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: 14,
-                        right: 14,
-                        bottom: 13,
-                        zIndex: 4,
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1fr) auto",
-                        gap: 16,
-                        alignItems: "end",
-                        color: "white",
-                        pointerEvents: "none",
-                        textShadow: "0 1px 10px rgba(0,0,0,0.28)",
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            minWidth: 0,
-                            fontSize: 11.6,
-                            lineHeight: 1.08,
-                            fontWeight: 550,
-                            letterSpacing: "0.115em",
-                            textTransform: "uppercase",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {title}
-                        </div>
-
-                        {credit ? (
-                          <div
-                            style={{
-                              marginTop: 5,
-                              maxWidth: "92%",
-                              fontSize: 8.25,
-                              lineHeight: 1.28,
-                              fontWeight: 450,
-                              letterSpacing: "0.09em",
-                              textTransform: "uppercase",
-                              opacity: 0.76,
-                            }}
-                          >
-                            {credit}
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <div
-                        style={{
-                          minWidth: 52,
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-end",
-                          gap: 6,
-                          textAlign: "right",
-                          paddingBottom: 1,
-                        }}
-                      >
-                        {options?.sequence ? (
-                          <div
-                            style={{
-                              fontSize: 8.4,
-                              lineHeight: 1,
-                              letterSpacing: "0.11em",
-                              textTransform: "uppercase",
-                              opacity: 0.7,
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {options.sequence}
-                          </div>
-                        ) : null}
-
-                        {proof ? (
-                          <div
-                            style={{
-                              fontSize: 8.1,
-                              lineHeight: 1.15,
-                              letterSpacing: "0.085em",
-                              textTransform: "uppercase",
-                              opacity: 0.68,
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {proof}
-                          </div>
-                        ) : null}
-
-                        {showLogo
-                          ? renderMobileCampaignLogo(project)
-                          : null}
-                      </div>
-                    </div>
-
-                    {(options?.showWarning ?? true) && project.flashWarning ? (
-                      project.title === "Krista Papista" ? (
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: 82,
-                            left: 14,
-                            zIndex: 5,
-                            color: "rgba(255,255,255,0.62)",
-                            fontSize: 7.25,
-                            lineHeight: 1,
-                            letterSpacing: "0.145em",
-                            textTransform: "uppercase",
-                            fontWeight: 450,
-                            textShadow: "0 1px 8px rgba(0,0,0,0.32)",
-                            pointerEvents: "none",
-                            opacity: 0,
-                            animation: "desktopFlashWhisper 2200ms ease 420ms both",
-                          }}
-                        >
-                          Flashing imagery
-                        </div>
-                      ) : (
-                        <WarningBadge />
-                      )
-                    ) : null}
-                  </div>
-                );
-              };
-
-              const hairlineGap = 0;
-              const projectGap = 0;
-
-              return (
-                <div
-                  style={{
-                    width: "100%",
-                    padding: 0,
-                    boxSizing: "border-box",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: projectGap,
-                    background: "#FFFFFF",
-                    paddingBottom: "max(12px, env(safe-area-inset-bottom))",
-                  }}
-                >
-                  {renderMobileCampaignCard(kristaIndex, {
-                    aspect: "16 / 9",
-                    proof: null,
-                  })}
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: hairlineGap,
-                    }}
-                  >
-                    {renderMobileCampaignCard(miuOneIndex, {
-                      aspect: "9 / 16",
-                      episodeIndex: 0,
-                      credit: "CINEMATOGRAPHY / MODEL DIRECTION · SS23",
-                      sequence: "01 / 04",
-                      showLogo: false,
-                      showCenterPlay: false,
-                    })}
-
-                    {renderMobileCampaignCard(miuOneIndex, {
-                      aspect: "9 / 16",
-                      episodeIndex: 1,
-                      credit: null,
-                      sequence: "02 / 04",
-                      showLogo: false,
-                      showCenterPlay: false,
-                    })}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: hairlineGap,
-                    }}
-                  >
-                    {renderMobileCampaignCard(tumiIndex, {
-                      aspect: "16 / 9",
-                    })}
-                    {renderMobileCampaignCard(katIndex, {
-                      aspect: "16 / 9",
-                    })}
-                  </div>
-
-                  {renderMobileCampaignCard(leicaIndex, {
-                    aspect: "2.39 / 1",
-                    mediaScale: 1.07,
-                  })}
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: hairlineGap,
-                    }}
-                  >
-                    {renderMobileCampaignCard(adidasOneIndex, {
-                      aspect: "16 / 9",
-                    })}
-                    {renderMobileCampaignCard(adidasTwoIndex, {
-                      aspect: "16 / 9",
-                    })}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: hairlineGap,
-                    }}
-                  >
-                    {renderMobileCampaignCard(miuTwoIndex, {
-                      aspect: "9 / 16",
-                      episodeIndex: 0,
-                      credit: null,
-                      sequence: "03 / 04",
-                      showLogo: false,
-                      showCenterPlay: false,
-                    })}
-
-                    {renderMobileCampaignCard(miuTwoIndex, {
-                      aspect: "9 / 16",
-                      episodeIndex: 1,
-                      credit: null,
-                      sequence: "04 / 04",
-                      showLogo: false,
-                      showCenterPlay: false,
-                    })}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: hairlineGap,
-                    }}
-                  >
-                    {renderMobileCampaignCard(homeshakeIndex, {
-                      aspect: "16 / 9",
-                    })}
-                    {renderMobileCampaignCard(mykitaIndex, {
-                      aspect: "16 / 9",
-                    })}
-                  </div>
-                </div>
-              );
-            })() : (
+            {section === "commercial" ? (
+              <div className="commercial-grid" style={{ padding: "78px 0 24px" }}>
+                {commercialProjects.map((project, index) => (
+                  renderCommercialCard(project, index)
+                ))}
+              </div>
+            ) : (
               <div
                 style={{
                   width: isMobileLandscape ? "78vw" : "100%",
@@ -4130,11 +3711,10 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
             <MobileVimeoOverlay
               project={mobileActiveProject}
               episodeIndex={mobileActiveEpisodeIndex}
-              preferVimeo={
-                section === "commercial" &&
-                mobileActiveEpisodeIndex === 0 &&
-                mobileActiveProject.aspect === "vertical" &&
-                mobileActiveProject.title !== "MYKITA · LEICA"
+              onSelectEpisode={
+                section === "commercial" && mobileActiveProject.id !== reelProject.id
+                  ? setMobileActiveEpisodeIndex
+                  : undefined
               }
               onClose={() => {
                 setMobileActiveProject(null);
@@ -4161,641 +3741,11 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
                 transition: "background 460ms ease",
               }}
             >
-{section === "commercial" ? (() => {
-  const kristaIndex = projects.findIndex((project) => project.title === "Krista Papista");
-  const miuOneIndex = projects.findIndex((project) => project.id === "miu-miu-1");
-  const miuTwoIndex = projects.findIndex((project) => project.id === "miu-miu-2");
-  const tumiIndex = projects.findIndex((project) => project.title === "MYKITA · TUMI");
-  const katIndex = projects.findIndex((project) => project.title === "MYKITA · KAT");
-  const leicaIndex = projects.findIndex((project) => project.title === "MYKITA · LEICA");
-  const homeshakeIndex = projects.findIndex((project) => project.title === "HOMESHAKE");
-  const mykitaIndex = projects.findIndex((project) => project.title === "MYKITA");
-  const adidasOneIndex = projects.findIndex((project) => project.id === "adidas-1");
-  const adidasTwoIndex = projects.findIndex((project) => project.id === "adidas-2");
-
-  const renderCommercialCard = (
-    index: number,
-    options?: {
-      aspect?: string;
-      feature?: boolean;
-      episodeIndex?: number;
-      hideMeta?: boolean;
-      staticPreview?: boolean;
-      inlineVideo?: boolean;
-      mediaScale?: number;
-      cardKey?: string;
-    },
-  ) => {
-    if (index < 0) return null;
-
-    const project = projects[index];
-    const activeEpisodeIndex =
-      options?.episodeIndex ?? getActiveEpisodeIndex(project, index);
-    const activeVideo = getEpisodeVideo(project, activeEpisodeIndex);
-    const isDesktopCardActive = desktopActiveProjectIndex === index;
-    const cardHasPlayback = !!activeVideo;
-    const cardAspect = options?.aspect || "16 / 9";
-    const isFeature = !!options?.feature;
-    const hideMeta = !!options?.hideMeta;
-    const staticPreview = !!options?.staticPreview;
-    const inlineVideo = !!options?.inlineVideo && !!activeVideo;
-    const mediaScale = options?.mediaScale ?? 1;
-    const cardKey =
-      options?.cardKey ||
-      `${project.id || project.title}-${index}-${activeEpisodeIndex}`;
-
-    const isHovered = commercialHoverKey === cardKey;
-    const isInlineVideoPlaying =
-      inlineVideo && commercialInlinePlayingKey === cardKey;
-
-    const poster =
-      cardAspect === "9 / 16"
-        ? getPortraitImage(project, activeEpisodeIndex)
-        : getLandscapeImage(project, activeEpisodeIndex);
-
-    const specialMeta =
-      project.title === "MIU MIU"
-        ? project.leftMetaThird
-        : project.leftMetaExtra;
-
-    const hasEditorialLogo =
-      project.rightMetaLogo && project.rightMetaLogo !== instagramLabel;
-
-    const openCommercialFullscreen = () => {
-      if (project.episodes?.length) {
-        setProjectEpisode(project, index, activeEpisodeIndex);
-      }
-
-      const sourceVideo = desktopGalleryVideoRefs.current[index];
-      pendingFullscreenTimeRef.current =
-        !staticPreview && sourceVideo ? sourceVideo.currentTime : null;
-
-      setFullscreenProjectOverride(null);
-      setCurrentIndex(index);
-      setDisplayIndex(index);
-      setIsActive(!!activeVideo);
-      setIsPlaying(true);
-      setIsMuted(false);
-      setVideoReady(!activeVideo);
-      setShowControls(true);
-      setCursorHidden(false);
-      setDesktopActiveProjectIndex(null);
-      setDesktopHoveredProjectIndex(null);
-      setCommercialHoverKey(null);
-      setCommercialInlinePlayingKey(null);
-      setDesktopGalleryPlaying(true);
-      setIsFullscreen(true);
-    };
-
-    const handleCommercialClick = () => {
-      if (!cardHasPlayback) return;
-
-      if (inlineVideo) {
-        Object.entries(commercialInlineVideoRefs.current).forEach(([key, node]) => {
-          if (!node || key === cardKey) return;
-          node.pause();
-        });
-
-        const inlineNode = commercialInlineVideoRefs.current[cardKey];
-        if (!inlineNode) return;
-
-        if (inlineNode.paused) {
-          inlineNode.play().catch(() => {});
-          setCommercialInlinePlayingKey(cardKey);
-        } else {
-          inlineNode.pause();
-          setCommercialInlinePlayingKey(null);
-        }
-
-        setDesktopActiveProjectIndex(null);
-        setDesktopGalleryPlaying(true);
-        return;
-      }
-
-      setCommercialInlinePlayingKey(null);
-
-      if (staticPreview) return;
-
-      if (isDesktopCardActive) {
-        setDesktopGalleryPlaying((prev) => !prev);
-      } else {
-        if (project.episodes?.length) {
-          setProjectEpisode(project, index, activeEpisodeIndex);
-        }
-        setDesktopActiveProjectIndex(index);
-        setDesktopGalleryPlaying(true);
-      }
-    };
-
-    return (
-      <div
-        key={cardKey}
-        ref={(el) => {
-          if (!options?.episodeIndex) {
-            desktopCardRefs.current[index] = el;
-          }
-        }}
-        style={{ minWidth: 0 }}
-      >
-        <div
-          onMouseEnter={() => {
-            setDesktopHoveredProjectIndex(index);
-            setCommercialHoverKey(cardKey);
-          }}
-          onMouseMove={() => {
-            setDesktopHoveredProjectIndex(index);
-            setCommercialHoverKey(cardKey);
-          }}
-          onMouseLeave={() => {
-            setDesktopHoveredProjectIndex(null);
-            setCommercialHoverKey(null);
-          }}
-          onClick={handleCommercialClick}
-          style={{
-            position: "relative",
-            width: "100%",
-            aspectRatio: cardAspect,
-            overflow: "hidden",
-            background: "#080808",
-            cursor: cardHasPlayback ? "pointer" : "default",
-          }}
-        >
-          {inlineVideo && activeVideo ? (
-            <video
-              key={`inline-${cardKey}`}
-              ref={(node) => {
-                commercialInlineVideoRefs.current[cardKey] = node;
-              }}
-              src={activeVideo}
-              poster={poster}
-              muted={false}
-              playsInline
-              preload="metadata"
-              onPlay={() => setCommercialInlinePlayingKey(cardKey)}
-              onPause={() =>
-                setCommercialInlinePlayingKey((currentKey) =>
-                  currentKey === cardKey ? null : currentKey
-                )
-              }
-              onEnded={(e) => {
-                e.currentTarget.currentTime = 0;
-                setCommercialInlinePlayingKey(null);
-              }}
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                display: "block",
-                background: "black",
-                transform: `scale(${mediaScale})`,
-                transformOrigin: "center center",
-              }}
-            />
-          ) : !staticPreview && activeVideo && isDesktopCardActive ? (
-            <video
-              key={`${project.id || project.title}-${index}-${activeEpisodeIndex}`}
-              src={activeVideo}
-              autoPlay={desktopGalleryPlaying}
-              muted={false}
-              playsInline
-              preload="metadata"
-              onEnded={(e) => {
-                if (!playNextEpisode(project, index)) {
-                  e.currentTarget.currentTime = 0;
-                  e.currentTarget.play().catch(() => {});
-                }
-              }}
-              ref={(node) => {
-                desktopGalleryVideoRefs.current[index] = node;
-                if (!node) return;
-
-                if (desktopGalleryPlaying) {
-                  node.play().catch(() => {});
-                } else {
-                  node.pause();
-                }
-              }}
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                display: "block",
-                background: "black",
-                transform: `scale(${mediaScale})`,
-                transformOrigin: "center center",
-              }}
-            />
-          ) : (
-            <img
-              src={poster}
-              alt={project.title}
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                display: "block",
-                background: "black",
-                transform: isHovered
-                  ? `scale(${mediaScale * 1.006})`
-                  : `scale(${mediaScale})`,
-                transformOrigin: "center center",
-                transition: "transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
-            />
-          )}
-
-          {cardHasPlayback ? (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                pointerEvents: "none",
-                color: "rgba(255,255,255,0.9)",
-                opacity:
-                  isHovered
-                    ? 0.9
-                    : inlineVideo && !isInlineVideoPlaying
-                      ? 0.16
-                      : isDesktopCardActive && !desktopGalleryPlaying && !staticPreview
-                        ? 0.78
-                        : 0,
-                transition: "opacity 220ms ease",
-              }}
-            >
-              {inlineVideo ? (
-                isInlineVideoPlaying ? (
-                  <PauseIcon size={21} />
-                ) : (
-                  <PlayIcon size={isFeature ? 24 : 21} />
-                )
-              ) : isDesktopCardActive && !desktopGalleryPlaying && !staticPreview ? (
-                <PlayIcon size={isFeature ? 24 : 21} />
-              ) : !isDesktopCardActive || staticPreview ? (
-                <PlayIcon size={isFeature ? 24 : 21} />
-              ) : (
-                <PauseIcon size={21} />
-              )}
-            </div>
-          ) : null}
-
-          <div
-            style={{
-              position: "absolute",
-              right: 8,
-              bottom: 8,
-              zIndex: 8,
-              opacity: isHovered ? 0.82 : 0,
-              transition: "opacity 220ms ease",
-              pointerEvents: isHovered ? "auto" : "none",
-            }}
-          >
-            <ControlButton
-              onClick={(e) => {
-                e.stopPropagation();
-                openCommercialFullscreen();
-              }}
-              ariaLabel="Open fullscreen"
-            >
-              <FullscreenIcon active={false} size={17} />
-            </ControlButton>
-          </div>
-
-          {activeVideo && isDesktopCardActive && !staticPreview ? (
-            <div
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 1,
-                background: "rgba(255,255,255,0.13)",
-                opacity: isHovered ? 1 : 0,
-                transition: "opacity 220ms ease",
-                pointerEvents: "none",
-                zIndex: 7,
-              }}
-            >
-              <div
-                ref={(node) => {
-                  galleryProgressRefs.current[index] = node;
-                }}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  background: "rgba(255,255,255,0.54)",
-                  transform: "scaleX(0)",
-                  transformOrigin: "left center",
-                  willChange: "transform",
-                }}
-              />
-            </div>
-          ) : null}
-
-          {project.flashWarning &&
-          (!isDesktopCardActive ||
-            !desktopGalleryPlaying ||
-            isHovered) ? (
-            <DesktopFlashWarning />
-          ) : null}
-        </div>
-
-        {!hideMeta ? (
-          <div
-            style={{
-              marginTop: 8,
-              minHeight: specialMeta ? 43 : 30,
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1fr) auto",
-              columnGap: 18,
-              alignItems: "start",
-              color: "#101010",
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div
-                style={{
-                  fontSize: isFeature ? 13.5 : 12.5,
-                  letterSpacing: "0.105em",
-                  textTransform: "uppercase",
-                  lineHeight: 1.16,
-                  fontWeight: 600,
-                  opacity: 0.96,
-                  marginBottom: 4,
-                }}
-              >
-                {project.title}
-              </div>
-
-              <div
-                style={{
-                  fontSize: 9.5,
-                  letterSpacing: "0.09em",
-                  textTransform: "uppercase",
-                  lineHeight: 1.32,
-                  fontWeight: 450,
-                  opacity: 0.46,
-                }}
-              >
-                {project.leftMeta || project.role}
-                {project.year ? ` · ${project.year}` : ""}
-              </div>
-
-              {specialMeta ? (
-                <div
-                  style={{
-                    marginTop: 2,
-                    fontSize: 8.8,
-                    letterSpacing: "0.085em",
-                    textTransform: "uppercase",
-                    lineHeight: 1.3,
-                    opacity: 0.3,
-                  }}
-                >
-                  {specialMeta}
-                </div>
-              ) : null}
-            </div>
-
-            {(hasEditorialLogo || project.rightMetaExtra) ? (
-              <div
-                style={{
-                  minWidth: 86,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "flex-end",
-                  textAlign: "right",
-                  paddingTop: 1,
-                }}
-              >
-                {project.rightMetaExtra ? (
-                  <div
-                    style={{
-                      fontSize: 8.8,
-                      letterSpacing: "0.085em",
-                      textTransform: "uppercase",
-                      lineHeight: 1.3,
-                      opacity: 0.35,
-                      marginBottom: hasEditorialLogo ? 5 : 0,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {project.rightMetaExtra}
-                  </div>
-                ) : null}
-
-                {hasEditorialLogo ? (
-                  project.rightMetaLink ? (
-                    <a
-                      href={project.rightMetaLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: "block",
-                        lineHeight: 0,
-                        textDecoration: "none",
-                      }}
-                    >
-                      <img
-                        src={project.rightMetaLogo}
-                        alt="Platform"
-                        style={{
-                          height:
-                            project.rightMetaLogo === nownessLogo ||
-                            project.rightMetaLogo === idLogo
-                              ? 12
-                              : project.rightMetaLogo === highsnobietyLogo
-                                ? 14
-                                : 13,
-                          width: "auto",
-                          display: "block",
-                          opacity: 0.76,
-                          filter:
-                            project.rightMetaLogo === nownessLogo ||
-                            project.rightMetaLogo === idLogo ||
-                            project.rightMetaLogo === highsnobietyLogo
-                              ? "brightness(0)"
-                              : "none",
-                        }}
-                      />
-                    </a>
-                  ) : (
-                    <img
-                      src={project.rightMetaLogo}
-                      alt="Platform"
-                      style={{
-                        height: 12,
-                        width: "auto",
-                        display: "block",
-                        opacity: 0.76,
-                        filter: "brightness(0)",
-                      }}
-                    />
-                  )
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    );
-  };
-
-  const moduleStyle: React.CSSProperties = {
-    width: "100%",
-  };
-
-  const pairStyle: React.CSSProperties = {
-    width: "100%",
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: 12,
-    alignItems: "start",
-  };
-
-  const miuStripStyle: React.CSSProperties = {
-    width: "100%",
-    display: "grid",
-    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-    gap: 10,
-    alignItems: "start",
-  };
-
-  return (
-    <div
-      style={{
-        width: "89vw",
-        maxWidth: 1540,
-        margin: "0 auto",
-        display: "flex",
-        flexDirection: "column",
-        gap: 34,
-      }}
-    >
-      <div style={moduleStyle}>
-        {renderCommercialCard(kristaIndex, {
-          aspect: "16 / 9",
-          feature: true,
-        })}
-      </div>
-
-      <div style={moduleStyle}>
-        <div style={miuStripStyle}>
-          {renderCommercialCard(miuOneIndex, {
-            aspect: "9 / 16",
-            episodeIndex: 0,
-            hideMeta: true,
-            staticPreview: true,
-            inlineVideo: true,
-            cardKey: "miu-01",
-          })}
-          {renderCommercialCard(miuOneIndex, {
-            aspect: "9 / 16",
-            episodeIndex: 1,
-            hideMeta: true,
-            staticPreview: true,
-            inlineVideo: true,
-            cardKey: "miu-02",
-          })}
-          {renderCommercialCard(miuTwoIndex, {
-            aspect: "9 / 16",
-            episodeIndex: 0,
-            hideMeta: true,
-            staticPreview: true,
-            inlineVideo: true,
-            cardKey: "miu-03",
-          })}
-          {renderCommercialCard(miuTwoIndex, {
-            aspect: "9 / 16",
-            episodeIndex: 1,
-            hideMeta: true,
-            staticPreview: true,
-            inlineVideo: true,
-            cardKey: "miu-04",
-          })}
-        </div>
-
-        <div
-          style={{
-            marginTop: 8,
-            color: "#101010",
-          }}
-        >
-          <div
-            style={{
-              fontSize: 12.5,
-              letterSpacing: "0.105em",
-              textTransform: "uppercase",
-              lineHeight: 1.16,
-              fontWeight: 600,
-              opacity: 0.96,
-              marginBottom: 4,
-            }}
-          >
-            MIU MIU
-          </div>
-          <div
-            style={{
-              fontSize: 9.5,
-              letterSpacing: "0.09em",
-              textTransform: "uppercase",
-              lineHeight: 1.32,
-              fontWeight: 450,
-              opacity: 0.46,
-            }}
-          >
-            CINEMATOGRAPHY / MODEL DIRECTION · SS23 · 4 FILMS
-          </div>
-        </div>
-      </div>
-
-      <div style={pairStyle}>
-        {renderCommercialCard(tumiIndex, { aspect: "16 / 9" })}
-        {renderCommercialCard(katIndex, { aspect: "16 / 9" })}
-      </div>
-
-      <div style={moduleStyle}>
-        {renderCommercialCard(leicaIndex, {
-          aspect: "2.39 / 1",
-          feature: true,
-          mediaScale: 1.07,
-        })}
-      </div>
-
-      <div style={moduleStyle}>
-        {renderCommercialCard(adidasOneIndex, {
-          aspect: "16 / 9",
-          feature: true,
-        })}
-      </div>
-
-      <div
-        style={{
-          ...moduleStyle,
-          width: "78%",
-          marginLeft: "auto",
-        }}
-      >
-        {renderCommercialCard(adidasTwoIndex, {
-          aspect: "16 / 9",
-        })}
-      </div>
-
-      <div style={pairStyle}>
-        {renderCommercialCard(homeshakeIndex, { aspect: "16 / 9" })}
-        {renderCommercialCard(mykitaIndex, { aspect: "16 / 9" })}
-      </div>
-    </div>
-  );
-})() : (
+{section === "commercial" ? (
+  <div className="commercial-grid">
+    {commercialProjects.map((project, index) => renderCommercialCard(project, index))}
+  </div>
+) : (
   <div
     style={{
       width: frameWidth,
@@ -5140,7 +4090,7 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
               >
                 {!project.rightMetaLogo &&
                 project.rightMetaLink ? (
-                  <a
+                  <a className="text-hover"
                     href={project.rightMetaLink}
                     target="_blank"
                     rel="noreferrer"
@@ -5182,7 +4132,7 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
               {project.rightMetaLogo ? (
                 project.rightMetaLogo === instagramLabel ? (
                   project.rightMetaLink ? (
-                    <a
+                    <a className="text-hover"
                       href={project.rightMetaLink}
                       target="_blank"
                       rel="noreferrer"
@@ -5380,7 +4330,9 @@ onMouseEnter={() => setNavHover(item.key as "narrative" | "commercial" | "about"
                   />
                 ) : null}
 
-                {!isActive && current.flashWarning ? <WarningBadge /> : null}
+                {current.flashWarning && (!isActive || (section === "commercial" && showControls)) ? (
+                  <WarningBadge />
+                ) : null}
 
 
                 {!fullscreenProjectOverride ? (
@@ -5446,6 +4398,10 @@ onClick={(e) => {
 
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
+  } else {
+    setIsFullscreen(false);
+    setShowControls(false);
+    setCursorHidden(false);
   }
 }}
                   style={{
@@ -5576,43 +4532,43 @@ onClick={(e) => {
     textTransform: "uppercase",
     opacity: 0.52,
     marginBottom:
-      current.leftMeta || current.leftMetaExtra || current.leftMetaThird ? 4 : 0,
+      currentCredits.leftMeta || currentCredits.leftMetaExtra || currentCredits.leftMetaThird ? 4 : 0,
   }}
 >
 {fullscreenProjectOverride?.id === "director-reel"
-  ? current.leftMeta
+  ? currentCredits.leftMeta
   : `${current.role} · ${current.year}`}
 </div>
 
-{current.leftMeta && fullscreenProjectOverride?.id !== "director-reel" ? (
+{currentCredits.leftMeta && fullscreenProjectOverride?.id !== "director-reel" ? (
   <div
     style={{
       fontSize: 11,
       letterSpacing: "0.12em",
       textTransform: "uppercase",
       opacity: 0.42,
-      marginBottom: current.leftMetaExtra || current.leftMetaThird ? 4 : 0,
+      marginBottom: currentCredits.leftMetaExtra || currentCredits.leftMetaThird ? 4 : 0,
     }}
   >
-    <LinkedMeta text={current.leftMeta} link={current.leftMetaLink} />
+    <LinkedMeta text={currentCredits.leftMeta} link={currentCredits.leftMetaLink} />
   </div>
 ) : null}
 
-      {current.leftMetaExtra ? (
+      {currentCredits.leftMetaExtra ? (
         <div
           style={{
             fontSize: 11,
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             opacity: 0.42,
-            marginBottom: current.leftMetaThird ? 4 : 0,
+            marginBottom: currentCredits.leftMetaThird ? 4 : 0,
           }}
         >
-          <LinkedMeta text={current.leftMetaExtra} link={current.leftMetaExtraLink} />
+          <LinkedMeta text={currentCredits.leftMetaExtra} link={currentCredits.leftMetaExtraLink} />
         </div>
       ) : null}
 
-      {current.leftMetaThird ? (
+      {currentCredits.leftMetaThird ? (
         <div
           style={{
             fontSize: 11,
@@ -5621,7 +4577,7 @@ onClick={(e) => {
             opacity: 0.42,
           }}
         >
-          {current.leftMetaThird}
+          {currentCredits.leftMetaThird}
         </div>
       ) : null}
     </div>
@@ -5656,11 +4612,16 @@ onClick={(e) => {
     }}
   >
     {current.episodes.map((episode, episodeIndex) => (
-      <button
+      <button className="text-hover"
         key={episode.label}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          if (currentEpisodeIndex === episodeIndex) {
+            setIsPlaying(true);
+            revealControls();
+            return;
+          }
           setProjectEpisode(current, safeDisplayIndex, episodeIndex);
           setIsActive(true);
           setIsPlaying(true);
