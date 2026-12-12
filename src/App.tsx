@@ -1389,7 +1389,10 @@ function ConsultingPage() {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Canada Council Grant Consulting | Oliver McGarvey";
-    useEffect(() => {
+    return () => { document.title = previousTitle; };
+  }, []);
+
+  useEffect(() => {
     const section = fundingFactsRef.current;
     if (
       !section ||
@@ -1410,9 +1413,6 @@ function ConsultingPage() {
 
     observer.observe(section);
     return () => observer.disconnect();
-  }, []);
-
-  return () => { document.title = previousTitle; };
   }, []);
 
   return (
