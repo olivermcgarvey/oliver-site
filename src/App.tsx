@@ -1445,10 +1445,11 @@ function ConsultingPage() {
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
           align-items: start;
-          gap: clamp(24px, 5vw, 72px);
+          gap: 20px clamp(24px, 5vw, 72px);
           padding: clamp(50px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
         }
-        .grant-page h1 {
+        .grant-page .grant-intro h1 {
+          grid-column: 1 / -1;
           color: var(--grant-blue);
           font-size: clamp(34px, 5.3vw, 68px);
           line-height: 1.02;
@@ -1458,7 +1459,6 @@ function ConsultingPage() {
         .grant-page .grant-lead {
           color: #141414;
           max-width: 29ch;
-          margin-top: 20px;
           font-size: clamp(16px, 1.8vw, 19px);
           line-height: 1.45;
         }
@@ -1491,7 +1491,7 @@ function ConsultingPage() {
           align-items: flex-start;
           gap: 9px;
           max-width: 37ch;
-          margin-top: 25px;
+          margin-top: 38px;
         }
         .grant-page .grant-intro-call p { color: #444; font-size: 14px; }
         .grant-page .grant-intro-call a {
@@ -1620,8 +1620,8 @@ function ConsultingPage() {
       </div>
       <main>
         <div className="grant-intro">
+          <h1>Grant Consulting</h1>
           <div>
-            <h1>Grant Consulting</h1>
             <p className="grant-lead">Canada Council grant support for filmmakers and artists.</p>
             <div className="grant-intro-call">
               <a
