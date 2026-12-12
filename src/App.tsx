@@ -1662,7 +1662,7 @@ function ConsultingPage() {
             >
               Book a free 15-minute intro
             </a>
-            <p>A short call to ask questions and see which service fits your project.</p>
+            <p>Just getting started? Feel free to book a call. I can walk you through the process and answer a few questions. No pressure.</p>
           </div>
         </section>
 
@@ -1700,8 +1700,7 @@ function ConsultingPage() {
             <div>
               <dt>Up to $75,000 CAD per application</dt>
               <dd><a href="https://canadacouncil.ca/funding/grants/explore-and-create">Canada Council Artistic Creation</a></dd>
-              <dd>Maximum of $150,000 per calendar year</dd>
-              <dd><a href="https://canadacouncil.ca/funding/grants/deadlines">Rolling deadline</a> · Apply before your project starts</dd>
+              <dd>$150,000 max per calendar year · <a href="https://canadacouncil.ca/funding/grants/deadlines">Rolling deadline</a></dd>
             </div>
             <div>
               <dt>$308.6 million</dt>
