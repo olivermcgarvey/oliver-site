@@ -1634,14 +1634,11 @@ function ConsultingPage() {
           </div>
           <div className="grant-intro-copy">
             <p>
-              Writing a competitive grant application is hard. There’s an art to it. When I read your
-              draft, I’ll tell you what I can picture, where I get lost, and what I’d want to see in the
-              support materials.
+              If you’re stuck on a grant application, we can work through it together. I’ll help you
+              decide what to include and how to give a jury a sense of the work you want to make.
             </p>
             <p>
-              I’ve served on four Canada Council juries and secured over $250,000 CAD in grants for my
-              own work. I bring that experience to your project, whether you’re figuring out where to
-              start or revising an application you’ve already written.
+              I’ve served on four Canada Council juries and secured over $250,000 CAD in grants for my own work.
             </p>
           </div>
         </div>
@@ -1684,7 +1681,7 @@ function ConsultingPage() {
             </p>
           </div>
           <figure className="grant-portrait">
-            <img src="/assets/headshot.webp" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
+            <img src="/assets/headshot.webp?v=19687b0" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
           </figure>
         </section>
         <section className="grant-facts" aria-labelledby="grant-facts-heading">
