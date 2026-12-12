@@ -1375,14 +1375,44 @@ const consultingServices = [
   },
 ];
 
+const consultingTestimonial = {
+  name: "Sandra Bromley",
+  excerpt: "",
+  fullQuote: "",
+};
+
 function ConsultingPage() {
+  const fundingFactsRef = useRef<HTMLElement>(null);
   const bookingDialogRef = useRef<HTMLDialogElement>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Canada Council Grant Consulting | Oliver McGarvey";
-    return () => { document.title = previousTitle; };
+    useEffect(() => {
+    const section = fundingFactsRef.current;
+    if (
+      !section ||
+      typeof IntersectionObserver === "undefined" ||
+      typeof section.animate !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      section.getBoundingClientRect().top < window.innerHeight
+    ) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      section.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 360,
+        easing: "ease-out",
+      });
+      observer.disconnect();
+    }, { threshold: 0.1 });
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  return () => { document.title = previousTitle; };
   }, []);
 
   return (
@@ -1542,6 +1572,24 @@ function ConsultingPage() {
           .grant-booking-dialog { width: calc(100% - 16px); height: calc(100dvh - 16px); }
           .grant-booking-bar { padding-inline: 10px; }
         }
+        .grant-page .grant-testimonial {
+          max-width: 61ch;
+          margin-top: clamp(42px, 6vw, 68px);
+          padding-top: 20px;
+          border-top: 1px solid #dbdbdb;
+        }
+        .grant-page .grant-testimonial figure,
+        .grant-page .grant-testimonial blockquote { margin: 0; }
+        .grant-page .grant-testimonial figcaption { margin-top: 8px; font-size: 14px; color: #444; }
+        .grant-page .grant-testimonial details { margin-top: 10px; }
+        .grant-page .grant-testimonial summary {
+          width: fit-content;
+          padding: 8px 0;
+          cursor: pointer;
+          font-size: 14px;
+        }
+        .grant-page .grant-testimonial details[open] .grant-read-more,
+        .grant-page .grant-testimonial details:not([open]) .grant-read-less { display: none; }
         .grant-page .grant-bio {
           display: grid;
           grid-template-columns: minmax(0, 61ch) minmax(0, 300px);
@@ -1656,6 +1704,29 @@ function ConsultingPage() {
           </div>
         </section>
 
+        <section className="grant-testimonial" aria-labelledby="grant-testimonial-heading">
+          <h2 id="grant-testimonial-heading">Testimonial</h2>
+          <figure>
+            {consultingTestimonial.excerpt ? (
+              <blockquote>{consultingTestimonial.excerpt}</blockquote>
+            ) : (
+              <p>Testimonial coming soon.</p>
+            )}
+            <figcaption>{consultingTestimonial.name}</figcaption>
+          </figure>
+          <details>
+            <summary>
+              <span className="grant-read-more">Read more</span>
+              <span className="grant-read-less">Read less</span>
+            </summary>
+            {consultingTestimonial.fullQuote ? (
+              <blockquote>{consultingTestimonial.fullQuote}</blockquote>
+            ) : (
+              <p>The full testimonial will appear here when it’s ready.</p>
+            )}
+          </details>
+        </section>
+
         <section className="grant-bio" aria-labelledby="grant-about-heading">
           <h2 id="grant-about-heading">About Oliver</h2>
           <div className="grant-about">
@@ -1667,8 +1738,17 @@ function ConsultingPage() {
             </p>
             <p>
               My own work has received funding from the Canada Council for the Arts, AMF, AFA, EAC, and
-              Telefilm Canada. When we talk through your project, we can also look at whether the budget
-              and timeline give you room to make it the way you want to make it.
+              Telefilm Canada.
+            </p>
+            <p>
+              As a juror, I’ve reviewed more than 600 projects and helped decide which ones to fund.
+              I bring that perspective to your draft. I’ll tell you what I understand on a first read,
+              where I have questions, and what you could make clearer in the proposal, budget, or support
+              materials. We can then work out what to revise first.
+            </p>
+            <p>
+              AI can help you get words on the page. In a conversation, we can get into the choices
+              behind the work and find a way to explain them that sounds like you.
             </p>
             <p>
               If you’re just getting started, feel free to get in touch. Tell me a little about what you’re
@@ -1684,7 +1764,7 @@ function ConsultingPage() {
             <img src="/assets/headshot.webp?v=19687b0" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
           </figure>
         </section>
-        <section className="grant-facts" aria-labelledby="grant-facts-heading">
+        <section ref={fundingFactsRef} className="grant-facts" aria-labelledby="grant-facts-heading">
           <h2 id="grant-facts-heading">Arts funding at a glance</h2>
           <dl>
             <div>
