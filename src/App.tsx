@@ -1549,16 +1549,8 @@ function ConsultingPage() {
           margin-top: clamp(54px, 8vw, 94px);
         }
         .grant-page .grant-bio h2 { grid-column: 1 / -1; }
-        .grant-page .grant-portrait { position: relative; margin: 0; }
-        .grant-page .grant-portrait img {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-          object-position: top left;
-          display: block;
-        }
+        .grant-page .grant-portrait { align-self: start; margin: 0; }
+        .grant-page .grant-portrait img { display: block; width: 100%; height: auto; }
         .grant-page .grant-about { max-width: 61ch; }
         .grant-page .grant-about p + p { margin-top: 15px; }
         .grant-page .grant-about .grant-contact { margin-top: 24px; }
@@ -1605,7 +1597,6 @@ function ConsultingPage() {
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
           .grant-page .grant-bio { gap: 0; }
           .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
-          .grant-page .grant-portrait img { position: static; height: auto; }
           .grant-page article { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 17px 0; }
           .grant-page .grant-service-description { grid-row: 2; grid-column: 1 / -1; }
           .grant-page .grant-price { grid-row: 1; grid-column: 2; }
@@ -1693,7 +1684,7 @@ function ConsultingPage() {
             </p>
           </div>
           <figure className="grant-portrait">
-            <img src="/assets/headshot.webp" alt="Full-length portrait of Oliver McGarvey" width={1664} height={2744} loading="lazy" />
+            <img src="/assets/headshot.webp" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
           </figure>
         </section>
         <section className="grant-facts" aria-labelledby="grant-facts-heading">
