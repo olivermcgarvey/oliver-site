@@ -1698,8 +1698,10 @@ function ConsultingPage() {
           <h2 id="grant-facts-heading">Arts funding at a glance</h2>
           <dl>
             <div>
-              <dt>Up to $75,000 CAD</dt>
-              <dd><a href="https://apply.canadacouncil.ca/Handlers/ResourceDocDownloader.ashx?id=9783f775-4fb4-4b23-bd2d-fb70e9fb7bfa#page=12">Canada Council Artistic Creation</a>, per application</dd>
+              <dt>Up to $75,000 CAD per application</dt>
+              <dd><a href="https://canadacouncil.ca/funding/grants/explore-and-create">Canada Council Artistic Creation</a></dd>
+              <dd>Maximum of $150,000 per calendar year</dd>
+              <dd><a href="https://canadacouncil.ca/funding/grants/deadlines">Rolling deadline</a> · Apply before your project starts</dd>
             </div>
             <div>
               <dt>$308.6 million</dt>
