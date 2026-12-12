@@ -1353,6 +1353,9 @@ function CommercialFilmCredits({ project }: { project: Project }) {
 }
 
 const CONSULTING_PATH = "/consulting";
+const INTRO_BOOKING_URL = "https://calendar.app.google/goeQGFq9JjmBLWuw5";
+const INTRO_EMBED_URL =
+  "https://calendar.google.com/calendar/appointments/schedules/AcZssZ1Q7laATtDxOSUQlFDbCUXdxJZTH87TbszEhhApdsvmzm8WPhu7Mhczb4qHZy-RW350zG6br1wH?gv=true";
 
 const consultingServices = [
   {
@@ -1373,6 +1376,9 @@ const consultingServices = [
 ];
 
 function ConsultingPage() {
+  const bookingDialogRef = useRef<HTMLDialogElement>(null);
+  const [bookingOpen, setBookingOpen] = useState(false);
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Canada Council Grant Consulting | Oliver McGarvey";
@@ -1477,6 +1483,62 @@ function ConsultingPage() {
         .grant-page .grant-price { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
         .grant-page .grant-price span { font-size: 11px; color: #595959; }
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
+        .grant-page .grant-intro-call {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          gap: 4px 16px;
+          margin-top: 20px;
+        }
+        .grant-page .grant-intro-call p { color: #444; font-size: 14px; }
+        .grant-page .grant-intro-call a {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+          padding: 8px 14px;
+          border: 1px solid #141414;
+          font-weight: 550;
+          text-decoration: none;
+        }
+        .grant-page .grant-intro-call a:hover { background: #f5f5f5; }
+        .grant-booking-dialog {
+          width: min(calc(100% - 48px), 1060px);
+          height: min(86vh, 840px);
+          max-width: none;
+          max-height: none;
+          padding: 0;
+          border: 0;
+          color: #141414;
+          background: #fff;
+        }
+        .grant-booking-dialog::backdrop { background: rgba(0,0,0,.4); }
+        .grant-booking-content { display: flex; flex-direction: column; height: 100%; }
+        .grant-booking-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          padding: 8px 16px;
+          border-bottom: 1px solid #dbdbdb;
+          font-size: 13px;
+        }
+        .grant-booking-bar h2 { margin: 0; font-size: 15px; }
+        .grant-booking-bar a { margin-left: auto; }
+        .grant-booking-bar button {
+          min-height: 44px;
+          margin: 0;
+          padding: 0 8px;
+          border: 0;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+        }
+        .grant-booking-frame { flex: 1; width: 100%; min-height: 0; border: 0; }
+        @media (max-width: 700px) {
+          .grant-booking-dialog { width: calc(100% - 16px); height: calc(100dvh - 16px); }
+          .grant-booking-bar { padding-inline: 10px; }
+        }
         .grant-page .grant-bio {
           display: grid;
           grid-template-columns: minmax(0, 61ch) minmax(0, 300px);
@@ -1503,13 +1565,15 @@ function ConsultingPage() {
           justify-content: center;
           min-height: 52px;
           padding: 12px 26px;
-          background: #141414;
+          background: #155dc6;
+          border-radius: 0;
           color: #fff;
           text-decoration: none;
-          font-weight: 550;
+          font-weight: 500;
+          text-transform: uppercase;
         }
-        .grant-page .grant-contact a:hover { background: #333; }
-        .grant-page .grant-contact a:focus-visible { outline: 2px solid #141414; outline-offset: 4px; }
+        .grant-page .grant-contact a:hover { background: #104da6; }
+        .grant-page .grant-contact a:focus-visible { outline: 2px solid #155dc6; outline-offset: 4px; }
         .grant-page .grant-facts {
           margin-top: clamp(52px, 8vw, 88px);
           padding-top: 20px;
@@ -1517,11 +1581,11 @@ function ConsultingPage() {
         }
         .grant-page .grant-facts dl {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 18px 36px;
           margin: 0;
         }
-        .grant-page .grant-facts dt { font-weight: 550; }
+        .grant-page .grant-facts dt { font-size: 19px; font-weight: 550; }
         .grant-page .grant-facts dd { margin: 3px 0 0; color: #444; font-size: 14px; }
         .grant-page .grant-facts a { text-underline-offset: .2em; }
         @media (max-width: 700px) {
@@ -1582,6 +1646,23 @@ function ConsultingPage() {
               </article>
             ))}
           </div>
+          <div className="grant-intro-call">
+            <a
+              href={INTRO_BOOKING_URL}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const dialog = bookingDialogRef.current;
+                if (!dialog || typeof dialog.showModal !== "function") return;
+                event.preventDefault();
+                dialog.showModal();
+                setBookingOpen(true);
+              }}
+            >
+              Book a free 15-minute intro
+            </a>
+            <p>A short call to ask questions and see which service fits your project.</p>
+          </div>
         </section>
 
         <section className="grant-bio" aria-labelledby="grant-about-heading">
@@ -1616,30 +1697,42 @@ function ConsultingPage() {
           <h2 id="grant-facts-heading">Arts funding at a glance</h2>
           <dl>
             <div>
-              <dt>$308.6 million in Canada Council grants</dt>
-              <dd>
-                Awarded in 2025–26, including $78.6 million through Explore and Create.
-                {" "}<a href="https://canadacouncil.ca/research/stats-and-stories">Canada Council funding figures</a>
-              </dd>
+              <dt>Up to $75,000 CAD</dt>
+              <dd><a href="https://apply.canadacouncil.ca/Handlers/ResourceDocDownloader.ashx?id=9783f775-4fb4-4b23-bd2d-fb70e9fb7bfa#page=12">Canada Council Artistic Creation</a>, per application</dd>
             </div>
             <div>
-              <dt>$3.5 million more for Alberta arts</dt>
-              <dd>
-                Alberta’s 2026 budget raised the Alberta Foundation for the Arts allocation to $38.1 million for 2026–27.
-                {" "}<a href="https://www.affta.ab.ca/news/budget-2026">Alberta funding announcement</a>
-              </dd>
+              <dt>$308.6 million</dt>
+              <dd><a href="https://canadacouncil.ca/research/stats-and-stories">Canada Council grants</a> in 2025–26</dd>
             </div>
             <div>
-              <dt>Artistic Creation applications are open year-round</dt>
-              <dd>
-                Apply before the proposed start date of your project or activity.
-                {" "}<a href="https://canadacouncil.ca/funding/grants/deadlines">Canada Council deadlines</a>
-              </dd>
+              <dt>$3.5 million increase</dt>
+              <dd><a href="https://www.affta.ab.ca/news/budget-2026">Alberta Foundation for the Arts</a>, 2026–27</dd>
             </div>
           </dl>
         </section>
       </main>
       <footer>Independent consulting service. No affiliation with or endorsement from the Canada Council for the Arts.</footer>
+      <dialog
+        ref={bookingDialogRef}
+        className="grant-booking-dialog"
+        aria-labelledby="grant-booking-title"
+        onClose={() => setBookingOpen(false)}
+      >
+        <div className="grant-booking-content">
+          <div className="grant-booking-bar">
+            <h2 id="grant-booking-title">Free 15-minute intro</h2>
+            <a href={INTRO_BOOKING_URL} target="_blank" rel="noreferrer">Open in Google Calendar</a>
+            <button type="button" onClick={() => bookingDialogRef.current?.close()}>Close</button>
+          </div>
+          {bookingOpen ? (
+            <iframe
+              className="grant-booking-frame"
+              src={INTRO_EMBED_URL}
+              title="Book a free 15-minute grant consulting intro"
+            />
+          ) : null}
+        </div>
+      </dialog>
       <Analytics />
     </div>
   );
