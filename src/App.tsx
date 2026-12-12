@@ -1456,7 +1456,7 @@ function ConsultingPage() {
           letter-spacing: -.052em;
         }
         .grant-page .grant-lead {
-          color: var(--grant-blue);
+          color: #141414;
           max-width: 29ch;
           margin-top: 20px;
           font-size: clamp(16px, 1.8vw, 19px);
@@ -1487,10 +1487,11 @@ function ConsultingPage() {
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
         .grant-page .grant-intro-call {
           display: flex;
-          flex-wrap: wrap;
-          align-items: baseline;
-          gap: 4px 16px;
-          margin-top: 20px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 9px;
+          max-width: 37ch;
+          margin-top: 25px;
         }
         .grant-page .grant-intro-call p { color: #444; font-size: 14px; }
         .grant-page .grant-intro-call a {
@@ -1622,17 +1623,34 @@ function ConsultingPage() {
           <div>
             <h1>Grant Consulting</h1>
             <p className="grant-lead">Canada Council grant support for filmmakers and artists.</p>
+            <div className="grant-intro-call">
+              <a
+                href={INTRO_BOOKING_URL}
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  const dialog = bookingDialogRef.current;
+                  if (!dialog || typeof dialog.showModal !== "function") return;
+                  event.preventDefault();
+                  dialog.showModal();
+                  setBookingOpen(true);
+                }}
+              >
+                Book a free 15-minute intro
+              </a>
+              <p>Bring a rough idea, a draft, or just a question. We can talk through where you are and what might help.</p>
+            </div>
           </div>
           <div className="grant-intro-copy">
             <p>
-              Writing a competitive grant application is hard. There’s an art to it. Having served on four
-              Canada Council juries, I can help you decide what to include, what to leave out, and how to
-              give a jury a strong sense of the work you want to make.
+              Writing a competitive grant application is hard. There’s an art to it. When I read your
+              draft, I’ll tell you what I can picture, where I get lost, and what I’d want to see in the
+              support materials.
             </p>
             <p>
-              I’ve secured over $250,000 CAD in grant funding for my own work from the Canada Council for
-              the Arts, AMF, AFA, EAC, and Telefilm Canada. In these sessions, I share practical insights
-              from writing and revising my own applications.
+              I’ve served on four Canada Council juries and secured over $250,000 CAD in grants for my
+              own work. I bring that experience to your project, whether you’re figuring out where to
+              start or revising an application you’ve already written.
             </p>
           </div>
         </div>
@@ -1648,23 +1666,6 @@ function ConsultingPage() {
               </article>
             ))}
           </div>
-          <div className="grant-intro-call">
-            <a
-              href={INTRO_BOOKING_URL}
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                const dialog = bookingDialogRef.current;
-                if (!dialog || typeof dialog.showModal !== "function") return;
-                event.preventDefault();
-                dialog.showModal();
-                setBookingOpen(true);
-              }}
-            >
-              Book a free 15-minute intro
-            </a>
-            <p>Just getting started? Feel free to book a call. I can walk you through the process and answer a few questions. No pressure.</p>
-          </div>
         </section>
 
         <section className="grant-bio" aria-labelledby="grant-about-heading">
@@ -1677,9 +1678,9 @@ function ConsultingPage() {
               and Vogue UK.
             </p>
             <p>
-              I’ve sat on four Canada Council artistic creation grant juries. When I read a draft, I start with the project itself. I’ll tell you what I can picture, where
-              I get lost, and what I’d want to see in the support materials. Then we can look at whether the
-              budget and timeline give you room to make it that way.
+              My own work has received funding from the Canada Council for the Arts, AMF, AFA, EAC, and
+              Telefilm Canada. When we talk through your project, we can also look at whether the budget
+              and timeline give you room to make it the way you want to make it.
             </p>
             <p>
               If you’re just getting started, feel free to get in touch. Tell me a little about what you’re
