@@ -1456,6 +1456,7 @@ function ConsultingPage() {
           letter-spacing: -.052em;
         }
         .grant-page .grant-lead {
+          color: var(--grant-blue);
           max-width: 29ch;
           margin-top: 20px;
           font-size: clamp(16px, 1.8vw, 19px);
