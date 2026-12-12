@@ -1389,6 +1389,7 @@ function ConsultingPage() {
     <div className="grant-page">
       <style>{`
         .grant-page {
+          --grant-blue: #155dc6;
           position: fixed;
           inset: 0;
           overflow: auto;
@@ -1448,12 +1449,12 @@ function ConsultingPage() {
           padding: clamp(50px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
         }
         .grant-page h1 {
+          color: var(--grant-blue);
           font-size: clamp(34px, 5.3vw, 68px);
           line-height: 1.02;
           font-weight: 450;
           letter-spacing: -.052em;
         }
-        .grant-page h1 span { display: block; }
         .grant-page .grant-lead {
           max-width: 29ch;
           margin-top: 20px;
@@ -1565,7 +1566,7 @@ function ConsultingPage() {
           justify-content: center;
           min-height: 52px;
           padding: 12px 26px;
-          background: #155dc6;
+          background: var(--grant-blue);
           border-radius: 0;
           color: #fff;
           text-decoration: none;
@@ -1573,7 +1574,7 @@ function ConsultingPage() {
           text-transform: uppercase;
         }
         .grant-page .grant-contact a:hover { background: #104da6; }
-        .grant-page .grant-contact a:focus-visible { outline: 2px solid #155dc6; outline-offset: 4px; }
+        .grant-page .grant-contact a:focus-visible { outline: 2px solid var(--grant-blue); outline-offset: 4px; }
         .grant-page .grant-facts {
           margin-top: clamp(52px, 8vw, 88px);
           padding-top: 20px;
@@ -1618,8 +1619,8 @@ function ConsultingPage() {
       <main>
         <div className="grant-intro">
           <div>
-            <h1><span>Canada Council</span> <span>Grant Consulting</span></h1>
-            <p className="grant-lead">Creative grant support for filmmakers and artists.</p>
+            <h1>Grant Consulting</h1>
+            <p className="grant-lead">Canada Council grant support for filmmakers and artists.</p>
           </div>
           <div className="grant-intro-copy">
             <p>
@@ -1702,11 +1703,11 @@ function ConsultingPage() {
             </div>
             <div>
               <dt>$308.6 million</dt>
-              <dd><a href="https://canadacouncil.ca/research/stats-and-stories">Canada Council grants</a> in 2025–26</dd>
+              <dd>given in <a href="https://canadacouncil.ca/research/stats-and-stories">Canada Council grants</a> in 2025–26</dd>
             </div>
             <div>
-              <dt>$3.5 million increase</dt>
-              <dd><a href="https://www.affta.ab.ca/news/budget-2026">Alberta Foundation for the Arts</a>, 2026–27</dd>
+              <dt>$25 million over five years</dt>
+              <dd><a href="https://canadacouncil.ca/funding/strategic-funds/alberta-focus-fund">Canada Council’s Alberta Focus Fund</a>, starting in 2026–27</dd>
             </div>
           </dl>
         </section>
