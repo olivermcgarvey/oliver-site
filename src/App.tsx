@@ -1360,7 +1360,7 @@ const INTRO_EMBED_URL =
 const consultingServices = [
   {
     name: "Consultation",
-    actionLabel: "Book a consultation",
+    actionLabel: "Request a consultation",
     price: 95,
     description: "A 60-minute online conversation about your project. We can look at where it fits, what to include, and how to get started or work through a draft.",
   },
@@ -1478,7 +1478,7 @@ function ConsultingPage() {
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
           align-items: start;
-          gap: 20px clamp(24px, 5vw, 72px);
+          gap: clamp(26px, 3vw, 36px) clamp(24px, 5vw, 72px);
           padding: clamp(50px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
         }
         .grant-page .grant-intro h1 {
@@ -1501,10 +1501,10 @@ function ConsultingPage() {
         .grant-page .grant-services { border-top: 1px solid #cfcfcf; }
         .grant-page article {
           display: grid;
-          grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.4fr) auto;
-          align-items: start;
-          gap: clamp(16px, 3vw, 36px);
-          padding: 21px 0;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 12px clamp(24px, 5vw, 72px);
+          padding: 23px 0;
           border-bottom: 1px solid #dbdbdb;
           transition: background-color 240ms ease;
         }
@@ -1516,20 +1516,25 @@ function ConsultingPage() {
         }
         .grant-page h3 { font-size: 16px; font-weight: 550; }
         .grant-page .grant-price { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+        .grant-page .grant-service-copy { max-width: 62ch; }
+        .grant-page .grant-service-copy h3 { margin-bottom: 5px; }
         .grant-page .grant-service-action {
           display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 8px;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0 22px;
         }
-        .grant-page .grant-service-button {
+        .grant-page .grant-service-action .grant-price { min-width: 5.5ch; }
+        .grant-page .grant-service-action a {
+          display: inline-flex;
+          align-items: center;
           min-height: 44px;
-          padding: 8px 13px;
-          border: 1px solid #cfcfcf;
-          background: transparent;
-          color: #595959;
-          font: inherit;
-          font-size: 13px;
+          width: 23ch;
+          max-width: 100%;
+          color: var(--grant-blue);
+          font-size: 14px;
+          font-weight: 550;
+          text-underline-offset: .22em;
         }
         .grant-page .grant-price span { font-size: 11px; color: #595959; }
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
@@ -1542,16 +1547,6 @@ function ConsultingPage() {
           margin-top: 38px;
         }
         .grant-page .grant-intro-call p { color: #444; font-size: 14px; }
-        .grant-page .grant-intro-call a {
-          display: inline-flex;
-          align-items: center;
-          min-height: 44px;
-          padding: 8px 14px;
-          border: 1px solid #141414;
-          font-weight: 550;
-          text-decoration: none;
-        }
-        .grant-page .grant-intro-call a:hover { background: #f5f5f5; }
         .grant-booking-dialog {
           width: min(calc(100% - 48px), 1060px);
           height: min(86vh, 840px);
@@ -1593,9 +1588,13 @@ function ConsultingPage() {
         .grant-page .grant-testimonial {
           max-width: 61ch;
           margin-top: clamp(42px, 6vw, 68px);
-          padding-top: 20px;
-          border-top: 1px solid #dbdbdb;
+          padding: 20px clamp(18px, 3vw, 30px);
+          background: #f5f8fc;
+          border-left: 2px solid var(--grant-blue);
         }
+        .grant-page .grant-testimonial h2 { margin-bottom: 8px; }
+        .grant-page .grant-testimonial blockquote { font-size: clamp(17px, 2vw, 21px); }
+        .grant-page .grant-testimonial-status { color: #444; }
         .grant-page .grant-testimonial figure,
         .grant-page .grant-testimonial blockquote { margin: 0; }
         .grant-page .grant-testimonial figcaption { margin-top: 8px; font-size: 14px; color: #444; }
@@ -1619,9 +1618,9 @@ function ConsultingPage() {
         .grant-page .grant-portrait img { display: block; width: 100%; height: auto; }
         .grant-page .grant-about { max-width: 61ch; }
         .grant-page .grant-about p + p { margin-top: 15px; }
-        .grant-page .grant-process { margin-top: clamp(42px, 6vw, 72px); }
+        .grant-page .grant-process { margin-top: clamp(22px, 3vw, 34px); }
         .grant-page .grant-about .grant-contact { margin-top: 24px; }
-        .grant-page .grant-contact a {
+        .grant-page a.grant-primary-button {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -1634,8 +1633,8 @@ function ConsultingPage() {
           font-weight: 500;
           text-transform: uppercase;
         }
-        .grant-page .grant-contact a:hover { background: #104da6; }
-        .grant-page .grant-contact a:focus-visible { outline: 2px solid var(--grant-blue); outline-offset: 4px; }
+        .grant-page a.grant-primary-button:hover { background: #104da6; }
+        .grant-page a.grant-primary-button:focus-visible { outline: 2px solid var(--grant-blue); outline-offset: 4px; }
         .grant-page .grant-facts {
           margin-top: clamp(52px, 8vw, 88px);
           padding-top: 20px;
@@ -1664,9 +1663,9 @@ function ConsultingPage() {
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
           .grant-page .grant-bio { gap: 0; }
           .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
-          .grant-page article { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 17px 0; }
-          .grant-page .grant-service-description { grid-row: 2; grid-column: 1 / -1; }
-          .grant-page .grant-service-action { grid-row: 1; grid-column: 2; }
+          .grant-page article { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 17px 0; }
+          .grant-page .grant-service-action .grant-price { min-width: 0; text-align: left; }
+          .grant-page .grant-service-action a { width: auto; }
         }
       `}</style>
       <div className="grant-masthead">
@@ -1683,6 +1682,7 @@ function ConsultingPage() {
             <p className="grant-lead">Canada Council grant support for filmmakers and artists.</p>
             <div className="grant-intro-call">
               <a
+                className="grant-primary-button"
                 href={INTRO_BOOKING_URL}
                 aria-haspopup="dialog"
                 onClick={(event) => {
@@ -1717,18 +1717,18 @@ function ConsultingPage() {
           <div className="grant-services">
             {consultingServices.map((service) => (
               <article key={service.name}>
-                <h3>{service.name}</h3>
-                <p className="grant-service-description">{service.description}</p>
+                <div className="grant-service-copy">
+                  <h3>{service.name}</h3>
+                  <p className="grant-service-description">{service.description}</p>
+                </div>
                 <div className="grant-service-action">
                   <p className="grant-price">${service.price} <span>CAD</span></p>
-                  <button
-                    className="grant-service-button"
-                    type="button"
-                    disabled
-                    aria-label={`${service.actionLabel} for ${service.name} (coming soon)`}
+                  <a
+                    href={`mailto:olivermcgarveyconsultant@gmail.com?subject=${encodeURIComponent(service.name)}`}
+                    aria-label={`${service.actionLabel} about ${service.name} by email`}
                   >
                     {service.actionLabel}
-                  </button>
+                  </a>
                 </div>
               </article>
             ))}
@@ -1736,26 +1736,24 @@ function ConsultingPage() {
         </section>
 
         <section className="grant-testimonial" aria-labelledby="grant-testimonial-heading">
-          <h2 id="grant-testimonial-heading">Testimonial</h2>
-          <figure>
-            {consultingTestimonial.excerpt ? (
-              <blockquote>{consultingTestimonial.excerpt}</blockquote>
-            ) : (
-              <p>Testimonial coming soon.</p>
-            )}
-            <figcaption>{consultingTestimonial.name}</figcaption>
-          </figure>
-          <details>
-            <summary>
-              <span className="grant-read-more">Read more</span>
-              <span className="grant-read-less">Read less</span>
-            </summary>
-            {consultingTestimonial.fullQuote ? (
-              <blockquote>{consultingTestimonial.fullQuote}</blockquote>
-            ) : (
-              <p>The full testimonial will appear here when it’s ready.</p>
-            )}
-          </details>
+          <h2 id="grant-testimonial-heading">Testimonials</h2>
+          {consultingTestimonial.excerpt || consultingTestimonial.fullQuote ? (
+            <figure>
+              <blockquote>{consultingTestimonial.excerpt || consultingTestimonial.fullQuote}</blockquote>
+              <figcaption>{consultingTestimonial.name}</figcaption>
+              {consultingTestimonial.excerpt && consultingTestimonial.fullQuote && (
+                <details>
+                  <summary>
+                    <span className="grant-read-more">Read more</span>
+                    <span className="grant-read-less">Read less</span>
+                  </summary>
+                  <blockquote>{consultingTestimonial.fullQuote}</blockquote>
+                </details>
+              )}
+            </figure>
+          ) : (
+            <p className="grant-testimonial-status">Coming soon.</p>
+          )}
         </section>
 
         <section className="grant-bio" aria-labelledby="grant-about-heading">
@@ -1800,7 +1798,7 @@ function ConsultingPage() {
               We can figure out where to start and get you one step closer to making the work.
             </p>
             <p className="grant-contact">
-              <a href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
+              <a className="grant-primary-button" href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
                 Get in touch
               </a>
             </p>
