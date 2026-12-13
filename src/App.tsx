@@ -1360,16 +1360,19 @@ const INTRO_EMBED_URL =
 const consultingServices = [
   {
     name: "Consultation",
+    actionLabel: "Book a consultation",
     price: 95,
     description: "A 60-minute online conversation about your project. We can look at where it fits, what to include, and how to get started or work through a draft.",
   },
   {
     name: "Application Review",
+    actionLabel: "Request a review",
     price: 195,
     description: "Written feedback on your draft, including the project description, artistic approach, support materials, budget, and timeline. I’ll flag what’s clear and where more detail would help.",
   },
   {
     name: "Full Consultation",
+    actionLabel: "Get in touch",
     price: 385,
     description: "A written review of your application, a 60-minute online session to talk through the feedback, and a final review after you revise.",
   },
@@ -1405,7 +1408,7 @@ function ConsultingPage() {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       section.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 360,
+        duration: 1000,
         easing: "ease-out",
       });
       observer.disconnect();
@@ -1513,6 +1516,21 @@ function ConsultingPage() {
         }
         .grant-page h3 { font-size: 16px; font-weight: 550; }
         .grant-page .grant-price { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+        .grant-page .grant-service-action {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 8px;
+        }
+        .grant-page .grant-service-button {
+          min-height: 44px;
+          padding: 8px 13px;
+          border: 1px solid #cfcfcf;
+          background: transparent;
+          color: #595959;
+          font: inherit;
+          font-size: 13px;
+        }
         .grant-page .grant-price span { font-size: 11px; color: #595959; }
         .grant-page .grant-service-description, .grant-page .grant-about { color: #444; }
         .grant-page .grant-intro-call {
@@ -1601,6 +1619,7 @@ function ConsultingPage() {
         .grant-page .grant-portrait img { display: block; width: 100%; height: auto; }
         .grant-page .grant-about { max-width: 61ch; }
         .grant-page .grant-about p + p { margin-top: 15px; }
+        .grant-page .grant-process { margin-top: clamp(42px, 6vw, 72px); }
         .grant-page .grant-about .grant-contact { margin-top: 24px; }
         .grant-page .grant-contact a {
           display: inline-flex;
@@ -1647,7 +1666,7 @@ function ConsultingPage() {
           .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
           .grant-page article { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 17px 0; }
           .grant-page .grant-service-description { grid-row: 2; grid-column: 1 / -1; }
-          .grant-page .grant-price { grid-row: 1; grid-column: 2; }
+          .grant-page .grant-service-action { grid-row: 1; grid-column: 2; }
         }
       `}</style>
       <div className="grant-masthead">
@@ -1677,16 +1696,18 @@ function ConsultingPage() {
               >
                 Book a free 15-minute intro
               </a>
-              <p>Bring a rough idea, a draft, or just a question. We can talk through where you are and what might help.</p>
+              <p>Bring an idea, a draft, or just a question. I’m here to help.</p>
             </div>
           </div>
           <div className="grant-intro-copy">
             <p>
-              If you’re stuck on a grant application, we can work through it together. I’ll help you
-              decide what to include and how to give a jury a sense of the work you want to make.
+              If you’re stuck on a grant application or overwhelmed by the process, we can work through it
+              together. I’ll help you decide what to include and how to give the jury a compelling reason
+              to fund your project.
             </p>
             <p>
               I’ve served on four Canada Council juries and secured over $250,000 CAD in grants for my own work.
+              I’m happy to share what I’ve learned.
             </p>
           </div>
         </div>
@@ -1698,7 +1719,17 @@ function ConsultingPage() {
               <article key={service.name}>
                 <h3>{service.name}</h3>
                 <p className="grant-service-description">{service.description}</p>
-                <p className="grant-price">${service.price} <span>CAD</span></p>
+                <div className="grant-service-action">
+                  <p className="grant-price">${service.price} <span>CAD</span></p>
+                  <button
+                    className="grant-service-button"
+                    type="button"
+                    disabled
+                    aria-label={`${service.actionLabel} for ${service.name} (coming soon)`}
+                  >
+                    {service.actionLabel}
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -1731,28 +1762,42 @@ function ConsultingPage() {
           <h2 id="grant-about-heading">About Oliver</h2>
           <div className="grant-about">
             <p>
-              I’m a Canadian writer, director, and editor working between Edmonton and Berlin. My practice
-              spans narrative, documentary, and experimental film, alongside commissioned work. My films
-              have appeared on Netflix and NOWNESS, and my work has been covered by The Guardian, The Times,
-              and Vogue UK.
+              I’m a Canadian writer, director, and grant consultant based between Edmonton and Berlin.
+              I make narrative, documentary, and experimental films alongside commissioned work.
             </p>
             <p>
-              My own work has received funding from the Canada Council for the Arts, AMF, AFA, EAC, and
-              Telefilm Canada.
+              My films have been released in cinemas internationally and appeared on Netflix and NOWNESS.
+              Sharon Stone served as an executive producer on one of them. My work has been covered by
+              The Guardian, CBC, Film Review Daily, Variety, The Times, and Vogue.
             </p>
             <p>
-              As a juror, I’ve reviewed more than 600 projects and helped decide which ones to fund.
-              I bring that perspective to your draft. I’ll tell you what I understand on a first read,
-              where I have questions, and what you could make clearer in the proposal, budget, or support
-              materials. We can then work out what to revise first.
+              I’ve received funding from the Canada Council for the Arts, AMF, AFA, EAC, and Telefilm Canada.
+            </p>
+          </div>
+          <figure className="grant-portrait">
+            <img src="/assets/headshot.webp?v=19687b0" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
+          </figure>
+        </section>
+
+        <section className="grant-process" aria-labelledby="grant-process-heading">
+          <h2 id="grant-process-heading">How I work</h2>
+          <div className="grant-about">
+            <p>
+              As a Canada Council juror, I’ve reviewed more than 600 projects and helped decide which ones
+              to fund. I can share what I look for in an application and help you see what’s working and where
+              more clarity would help. Every project calls for a different balance between concept, form, artist
+              profile, collaborators, support materials, and budget. Working through those choices can
+              strengthen both the application and the project itself.
             </p>
             <p>
-              AI can help you get words on the page. In a conversation, we can get into the choices
-              behind the work and find a way to explain them that sounds like you.
+              AI and grant ghostwriters can help put words on the page. The artists reviewing your application
+              want to hear your voice. We can get into the choices behind the work and find a clear way to
+              explain them in your own words.
             </p>
             <p>
-              If you’re just getting started, feel free to get in touch. Tell me a little about what you’re
-              working on and where you are in the process. It’s fine if you haven’t picked a grant or started a draft.
+              If you’re just getting started, feel free to get in touch. I’d be happy to hear what you’re working
+              on and where you are in the process. It’s fine if you haven’t picked a project or started a draft.
+              We can figure out where to start and get you one step closer to making the work.
             </p>
             <p className="grant-contact">
               <a href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
@@ -1760,10 +1805,8 @@ function ConsultingPage() {
               </a>
             </p>
           </div>
-          <figure className="grant-portrait">
-            <img src="/assets/headshot.webp?v=19687b0" alt="Oliver McGarvey smiling" width={328} height={301} loading="lazy" />
-          </figure>
         </section>
+
         <section ref={fundingFactsRef} className="grant-facts" aria-labelledby="grant-facts-heading">
           <h2 id="grant-facts-heading">Arts funding at a glance</h2>
           <dl>
