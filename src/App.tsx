@@ -1362,19 +1362,19 @@ const consultingServices = [
     name: "Consultation",
     actionLabel: "Request a consultation",
     price: 95,
-    description: "A 60-minute online conversation about your project. We can look at where it fits, what to include, and how to get started or work through a draft.",
+    description: "Have an idea? In a 60-minute online call, we can look at where it fits, what to include, and how to get started or work through a draft.",
   },
   {
     name: "Application Review",
     actionLabel: "Request a review",
     price: 195,
-    description: "Written feedback on your draft, including the project description, artistic approach, support materials, budget, and timeline. I’ll flag what’s clear and where more detail would help.",
+    description: "Have a draft? I’ll give you written feedback on the project description, artistic approach, support materials, budget, and timeline. I’ll flag what’s clear and where more detail would help.",
   },
   {
     name: "Full Consultation",
     actionLabel: "Get in touch",
     price: 385,
-    description: "A written review of your application, a 60-minute online session to talk through the feedback, and a final review after you revise.",
+    description: "Want support through revisions? This includes a written review of your application, a 60-minute online session to talk through the feedback, and a final review after you revise.",
   },
 ];
 
@@ -1594,7 +1594,6 @@ function ConsultingPage() {
         }
         .grant-page .grant-testimonial h2 { margin-bottom: 8px; }
         .grant-page .grant-testimonial blockquote { font-size: clamp(17px, 2vw, 21px); }
-        .grant-page .grant-testimonial-status { color: #444; }
         .grant-page .grant-testimonial figure,
         .grant-page .grant-testimonial blockquote { margin: 0; }
         .grant-page .grant-testimonial figcaption { margin-top: 8px; font-size: 14px; color: #444; }
@@ -1696,7 +1695,7 @@ function ConsultingPage() {
               >
                 Book a free 15-minute intro
               </a>
-              <p>Bring an idea, a draft, or just a question. I’m here to help.</p>
+              <p>Bring an idea, a draft, or just a question.</p>
             </div>
           </div>
           <div className="grant-intro-copy">
@@ -1735,9 +1734,9 @@ function ConsultingPage() {
           </div>
         </section>
 
-        <section className="grant-testimonial" aria-labelledby="grant-testimonial-heading">
-          <h2 id="grant-testimonial-heading">Testimonials</h2>
-          {consultingTestimonial.excerpt || consultingTestimonial.fullQuote ? (
+        {(consultingTestimonial.excerpt || consultingTestimonial.fullQuote) && (
+          <section className="grant-testimonial" aria-labelledby="grant-testimonial-heading">
+            <h2 id="grant-testimonial-heading">Testimonials</h2>
             <figure>
               <blockquote>{consultingTestimonial.excerpt || consultingTestimonial.fullQuote}</blockquote>
               <figcaption>{consultingTestimonial.name}</figcaption>
@@ -1751,10 +1750,8 @@ function ConsultingPage() {
                 </details>
               )}
             </figure>
-          ) : (
-            <p className="grant-testimonial-status">Coming soon.</p>
-          )}
-        </section>
+          </section>
+        )}
 
         <section className="grant-bio" aria-labelledby="grant-about-heading">
           <h2 id="grant-about-heading">About Oliver</h2>
@@ -1781,9 +1778,12 @@ function ConsultingPage() {
           <h2 id="grant-process-heading">How I work</h2>
           <div className="grant-about">
             <p>
+              When I read your draft, I’ll tell you what I can picture, where I get lost, and what I’d like
+              to know more about.
+            </p>
+            <p>
               As a Canada Council juror, I’ve reviewed more than 600 projects and helped decide which ones
-              to fund. I can share what I look for in an application and help you see what’s working and where
-              more clarity would help. Every project calls for a different balance between concept, form, artist
+              to fund. Every project calls for a different balance between concept, form, artist
               profile, collaborators, support materials, and budget. Working through those choices can
               strengthen both the application and the project itself.
             </p>
