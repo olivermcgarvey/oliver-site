@@ -1373,6 +1373,7 @@ const consultingServices = [
   {
     name: "Full Consultation",
     actionLabel: "Get in touch",
+    contactAnchor: "#grant-contact",
     price: 385,
     description: "Want support through revisions? This includes a written review of your application, a 60-minute online session to talk through the feedback, and a final review after you revise.",
   },
@@ -1619,6 +1620,12 @@ function ConsultingPage() {
         .grant-page .grant-about p + p { margin-top: 15px; }
         .grant-page .grant-process { margin-top: clamp(22px, 3vw, 34px); }
         .grant-page .grant-about .grant-contact { margin-top: 24px; }
+        .grant-page .grant-contact-email {
+          display: block;
+          margin-top: 8px;
+          font-size: 14px;
+          overflow-wrap: anywhere;
+        }
         .grant-page a.grant-primary-button {
           display: inline-flex;
           align-items: center;
@@ -1659,7 +1666,10 @@ function ConsultingPage() {
           font-size: 12px;
         }
         @media (max-width: 700px) {
+          .grant-page .grant-masthead { justify-content: flex-end; padding: 24px; padding-bottom: 0; }
+          .grant-page .grant-identity { display: none; }
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
+          .grant-page .grant-intro { padding-top: 32px; }
           .grant-page .grant-bio { gap: 0; }
           .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
           .grant-page article { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 17px 0; }
@@ -1668,7 +1678,7 @@ function ConsultingPage() {
         }
       `}</style>
       <div className="grant-masthead">
-        <div>
+        <div className="grant-identity">
           <a className="grant-name" href="/">Oliver McGarvey</a>
           <div className="grant-role">Writer - Director - Consultant</div>
         </div>
@@ -1723,8 +1733,8 @@ function ConsultingPage() {
                 <div className="grant-service-action">
                   <p className="grant-price">${service.price} <span>CAD</span></p>
                   <a
-                    href={`mailto:olivermcgarveyconsultant@gmail.com?subject=${encodeURIComponent(service.name)}`}
-                    aria-label={`${service.actionLabel} about ${service.name} by email`}
+                    href={service.contactAnchor ?? `mailto:olivermcgarveyconsultant@gmail.com?subject=${encodeURIComponent(service.name)}`}
+                    aria-label={`${service.actionLabel} about ${service.name}`}
                   >
                     {service.actionLabel}
                   </a>
@@ -1797,10 +1807,11 @@ function ConsultingPage() {
               on and where you are in the process. It’s fine if you haven’t picked a project or started a draft.
               We can figure out where to start and get you one step closer to making the work.
             </p>
-            <p className="grant-contact">
+            <p id="grant-contact" className="grant-contact" tabIndex={-1}>
               <a className="grant-primary-button" href="mailto:olivermcgarveyconsultant@gmail.com?subject=Canada%20Council%20grant%20consulting">
                 Get in touch
               </a>
+              <span className="grant-contact-email">olivermcgarveyconsultant@gmail.com</span>
             </p>
           </div>
         </section>
