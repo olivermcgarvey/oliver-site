@@ -1673,6 +1673,11 @@ function ConsultingPage() {
           .grant-page .grant-byline { display: block; margin-top: 8px; color: #444; font-size: 14px; }
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
           .grant-page .grant-intro { padding-top: 32px; }
+          .grant-page .grant-intro-call a.grant-primary-button {
+            min-height: 46px;
+            padding: 10px 18px;
+            font-size: 14px;
+          }
           .grant-page .grant-bio { gap: 0; }
           .grant-page .grant-portrait { width: min(66%, 270px); margin-top: 24px; }
           .grant-page article { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 17px 0; }
