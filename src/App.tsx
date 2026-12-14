@@ -1482,14 +1482,15 @@ function ConsultingPage() {
           gap: clamp(26px, 3vw, 36px) clamp(24px, 5vw, 72px);
           padding: clamp(50px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
         }
+        .grant-page .grant-heading { grid-column: 1 / -1; }
         .grant-page .grant-intro h1 {
-          grid-column: 1 / -1;
           color: var(--grant-blue);
           font-size: clamp(34px, 5.3vw, 68px);
           line-height: 1.02;
           font-weight: 450;
           letter-spacing: -.052em;
         }
+        .grant-page .grant-byline { display: none; }
         .grant-page .grant-lead {
           color: #141414;
           max-width: 29ch;
@@ -1666,8 +1667,10 @@ function ConsultingPage() {
           font-size: 12px;
         }
         @media (max-width: 700px) {
-          .grant-page .grant-masthead { justify-content: flex-end; padding: 24px; padding-bottom: 0; }
+          .grant-page .grant-masthead { justify-content: flex-end; padding: 24px 24px 0; }
+          .grant-page .grant-masthead a { font-size: 11px; letter-spacing: .12em; white-space: nowrap; }
           .grant-page .grant-identity { display: none; }
+          .grant-page .grant-byline { display: block; margin-top: 8px; color: #444; font-size: 14px; }
           .grant-page .grant-intro, .grant-page .grant-bio { grid-template-columns: 1fr; }
           .grant-page .grant-intro { padding-top: 32px; }
           .grant-page .grant-bio { gap: 0; }
@@ -1686,7 +1689,10 @@ function ConsultingPage() {
       </div>
       <main>
         <div className="grant-intro">
-          <h1>Grant Consulting</h1>
+          <div className="grant-heading">
+            <h1>Grant Consulting</h1>
+            <p className="grant-byline">with Oliver McGarvey</p>
+          </div>
           <div>
             <p className="grant-lead">Canada Council grant support for filmmakers and artists.</p>
             <div className="grant-intro-call">
